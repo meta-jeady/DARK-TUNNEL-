@@ -697,7 +697,8 @@ class VlessWsProxyService {
 
   /// Lit la réponse HTTP octet par octet jusqu'à `\r\n\r\n` pour ne jamais
   /// consommer d'octets du handshake TLS suivant, vérifie `HTTP 200`, puis
-  /// met la subscription en pause et la passe à `RawSecureSocket.secure(...)`.
+  /// reprend la subscription avec des handlers neutres juste avant de la passer
+  /// à `RawSecureSocket.secure(...)` (qui exige une subscription active).
   static Future<({String statusLine, RawSecureSocket tlsSocket})>
       _waitForHttp200AndUpgradeTls({
     required RawSocket rawSocket,
@@ -719,6 +720,7 @@ class VlessWsProxyService {
 
     sub = rawSocket.listen(
       (RawSocketEvent event) {
+        if (completer.isCompleted) return;
         if (event == RawSocketEvent.read) {
           while (true) {
             final one = rawSocket.read(1);
@@ -782,16 +784,34 @@ class VlessWsProxyService {
       );
     }
 
-    // Upgrade TLS sur le MÊME RawSocket en passant la subscription en pause.
+    // `RawSecureSocket.secure(..., subscription: sub)` lève ArgumentError si
+    // `sub.isPaused == true`. On neutralise nos handlers, on reprend `sub`,
+    // puis on transfère immédiatement le contrôle sans aucun `await` entre les
+    // deux pour ne jamais sur-lire d'octets du handshake TLS.
+    sub.onData((_) {});
+    sub.onError((Object _) {});
+    sub.onDone(() {});
+    if (sub.isPaused) {
+      sub.resume();
+    }
+
     // Force ALPN `http/1.1` (comme DarkTunnel) pour éviter la négociation `h2`
     // qui ferait échouer l'Upgrade WebSocket `101 Switching Protocols`.
-    final tlsSocket = await RawSecureSocket.secure(
-      rawSocket,
-      subscription: sub,
-      host: sni,
-      supportedProtocols: const ['http/1.1'],
-      onBadCertificate: (_) => true,
-    ).timeout(timeout);
+    RawSecureSocket tlsSocket;
+    try {
+      tlsSocket = await RawSecureSocket.secure(
+        rawSocket,
+        subscription: sub,
+        host: sni,
+        supportedProtocols: const ['http/1.1'],
+        onBadCertificate: (_) => true,
+      ).timeout(timeout);
+    } catch (_) {
+      try {
+        await sub.cancel();
+      } catch (_) {}
+      rethrow;
+    }
 
     return (statusLine: statusLine, tlsSocket: tlsSocket);
   }
