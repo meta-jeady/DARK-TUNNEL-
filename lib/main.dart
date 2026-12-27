@@ -550,6 +550,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isPanelManaged = false;
   bool _isSyncingPanel = false;
   bool _isPushingConsumedBytes = false;
+  DateTime? _startingV2RayUntil;
   int _lastSyncedConsumedBytes = 0;
   DateTime? _lastConsumedSyncAt;
   static const String _panelProjectId = "intricate-mile-5v4kj";
@@ -675,6 +676,7 @@ class _HomeScreenState extends State<HomeScreen>
 
             if (statut != "CONNECTÉ") {
               addLog("→ Tunnel XB TUNNEL établi avec succès");
+              _startingV2RayUntil = null;
               statut = "CONNECTÉ";
               estConnecte = true;
               enCours = false;
@@ -698,6 +700,13 @@ class _HomeScreenState extends State<HomeScreen>
             _rotateController.repeat();
             _electricController.repeat();
           } else {
+            // Ne jamais tuer le relais local pendant le démarrage initial de V2Ray
+            // (flutter_v2ray peut émettre un état DISCONNECTED transitoire).
+            final startupGuard = _startingV2RayUntil;
+            if (startupGuard != null && DateTime.now().isBefore(startupGuard)) {
+              return;
+            }
+            _startingV2RayUntil = null;
             statut = "DÉCONNECTÉ";
             estConnecte = false;
             enCours = false;
@@ -2867,15 +2876,16 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> toggle() async {
     if (estConnecte || enCours) {
       addLog("Arrêt du tunnel XB TUNNEL...");
+      _startingV2RayUntil = null;
       await _pushConsumedBytesToPanel(force: true);
-      try {
-        await VlessWsProxyService.instance.stop();
-      } catch (_) {}
       try {
         await v2ray.stopV2Ray();
       } catch (e) {
         addLog("Erreur arrêt: $e");
       }
+      try {
+        await VlessWsProxyService.instance.stop();
+      } catch (_) {}
       setState(() {
         estConnecte = false;
         enCours = false;
@@ -3004,13 +3014,14 @@ class _HomeScreenState extends State<HomeScreen>
           }
         }
 
+        _startingV2RayUntil = DateTime.now().add(const Duration(seconds: 12));
         await v2ray.startV2Ray(
           remark: notificationName,
           config: xrayJson,
           blockedApps: effectiveBlockedApps,
         );
-        VlessWsProxyService.instance.startHttpPing(onLog: addLog);
       } catch (e) {
+        _startingV2RayUntil = null;
         await VlessWsProxyService.instance.stop();
         addLog("Échec: $e");
         setState(() {

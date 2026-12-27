@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -340,9 +339,17 @@ class VlessWsProxyService {
   DateTime _lastHandshakeAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _rateLimitUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static const int _maxConcurrentRelays = 20;
-  static const Duration _relayIdleTimeout = Duration(seconds: 75);
-  static const int _maxPendingWriteBytes = 64 * 1024;
+  // Socket TLS pré-établi lors de prepareAndStart() afin d'être réutilisé
+  // immédiatement par la première connexion Xray (zéro handshake gaspillé).
+  RawSecureSocket? _preWarmedTls;
+  StreamSubscription<RawSocketEvent>? _preWarmedSub;
+  bool _preWarmedClosed = false;
+  final BytesBuilder _preWarmedEarlyBytes = BytesBuilder(copy: false);
+
+  static const int _maxConcurrentRelays = 48;
+  static const Duration _minEvictIdle = Duration(seconds: 10);
+  static const Duration _relayIdleTimeout = Duration(seconds: 90);
+  static const int _maxPendingWriteBytes = 96 * 1024;
 
   bool get isRunning => _isRunning;
   int? get localRelayPort => _localRelayPort;
@@ -393,7 +400,7 @@ class VlessWsProxyService {
         if (now.isBefore(_rateLimitUntil)) {
           await Future<void>.delayed(_rateLimitUntil.difference(now));
         }
-        const minGap = Duration(milliseconds: 420);
+        const minGap = Duration(milliseconds: 140);
         final elapsed = DateTime.now().difference(_lastHandshakeAt);
         if (elapsed < minGap) {
           await Future<void>.delayed(minGap - elapsed);
@@ -437,12 +444,13 @@ class VlessWsProxyService {
     final wsPath = config.normalizedPath;
     final cleanUuid = config.uuid.trim();
 
-    // 1. Sonde réelle des étapes a -> b -> c -> d -> e -> f avec logs exacts
+    // 1. Établit UNE SEULE connexion TCP -> Payload -> 200 OK -> TLS(SNI)
+    //    et la garde vivante pour la première connexion WebSocket/VLESS de Xray
+    //    (sans envoyer de fausse sonde VLESS ni gaspiller un slot proxy).
     RawSocket? probeRaw;
     RawSecureSocket? probeTls;
     try {
-      // a) Socket TCP vers le proxy (TCP_NODELAY comme DarkTunnel)
-      onLog('Connecting to proxy...');
+      onLog('Connexion au serveur...');
       probeRaw = await RawSocket.connect(
         proxy.host,
         proxy.port,
@@ -452,11 +460,8 @@ class VlessWsProxyService {
         probeRaw.setOption(SocketOption.tcpNoDelay, true);
       } catch (_) {}
 
-      // b) Envoi du payload avec remplacements & support [split]/[delay_split]
       await _sendPayloadChunks(probeRaw, config, target.host, target.port);
-      onLog('Payload sent');
 
-      // c) Lecture octet par octet jusqu'à \r\n\r\n & upgrade TLS sur le même socket
       final upgraded = await _waitForHttp200AndUpgradeTls(
         rawSocket: probeRaw,
         sni: sni.isNotEmpty ? sni : target.host,
@@ -464,47 +469,8 @@ class VlessWsProxyService {
       );
       probeRaw = null; // Désormais géré par probeTls
       probeTls = upgraded.tlsSocket;
-      onLog('HTTP/1.1 200 OK');
-
-      // d) Handshake TLS OK (effectué sur le même RawSocket via subscription partagée)
-      onLog('TLS handshake OK');
-
-      // e) Upgrade WebSocket sur le path, avec Host = header host
-      final wsKey = _generateWebSocketKey();
-      final wsUpgradeRequest = StringBuffer()
-        ..write('GET $wsPath HTTP/1.1\r\n')
-        ..write('Host: $headerHost\r\n')
-        ..write('Upgrade: websocket\r\n')
-        ..write('Connection: Upgrade\r\n')
-        ..write('Sec-WebSocket-Key: $wsKey\r\n')
-        ..write('Sec-WebSocket-Version: 13\r\n')
-        ..write('User-Agent: Mozilla/5.0\r\n')
-        ..write('\r\n');
-      _writeAllRaw(
-        probeTls,
-        Uint8List.fromList(utf8.encode(wsUpgradeRequest.toString())),
-      );
-
-      final wsStatusLine = await _readHttpStatusLineFromRaw(
-        probeTls,
-        timeout: const Duration(seconds: 12),
-      );
-      if (!wsStatusLine.contains('101')) {
-        throw Exception(
-          'Échec Upgrade WebSocket : ${wsStatusLine.isEmpty ? "réponse vide" : wsStatusLine}',
-        );
-      }
-      onLog('WebSocket connected');
-
-      // f) Connexion VLESS avec l'UUID (en-tête VLESS v0 dans une trame WS binaire)
-      final vlessHeader = _buildVlessHandshakeFrame(
-        uuid: cleanUuid,
-        destHost: target.host,
-        destPort: target.port,
-      );
-      _writeAllRaw(probeTls, _wrapClientBinaryWsFrame(vlessHeader));
-      onLog('VLESS connected');
-    } finally {
+      onLog('Tunnel chiffré prêt');
+    } catch (_) {
       try {
         probeTls?.shutdown(SocketDirection.both);
         probeTls?.close();
@@ -513,7 +479,32 @@ class VlessWsProxyService {
         probeRaw?.shutdown(SocketDirection.both);
         probeRaw?.close();
       } catch (_) {}
+      rethrow;
     }
+
+    // Conserve ce socket TLS propre et surveille seulement sa fermeture.
+    final warmedTls = probeTls;
+    _preWarmedClosed = false;
+    _preWarmedEarlyBytes.clear();
+    _preWarmedTls = warmedTls;
+    _activeUpstreamSockets.add(warmedTls);
+    _preWarmedSub = warmedTls.listen(
+      (RawSocketEvent event) {
+        if (event == RawSocketEvent.read) {
+          while (true) {
+            final chunk = warmedTls.read();
+            if (chunk == null || chunk.isEmpty) break;
+            _preWarmedEarlyBytes.add(chunk);
+          }
+        } else if (event == RawSocketEvent.readClosed ||
+            event == RawSocketEvent.closed) {
+          _preWarmedClosed = true;
+        }
+      },
+      onError: (_) => _preWarmedClosed = true,
+      onDone: () => _preWarmedClosed = true,
+      cancelOnError: true,
+    );
 
     // 2. Relais TCP loopback branché directement sous Xray/V2Ray (WS + VLESS + TUN).
     _localRelay = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -530,9 +521,6 @@ class VlessWsProxyService {
       cancelOnError: false,
     );
     _startWatchdog();
-
-    // Marque la fin de la sonde pour espacer la première connexion du relais
-    // (évite le 429 immédiat sur les proxys strictement limités).
     _lastHandshakeAt = DateTime.now();
 
     // 3. Génère la configuration Xray pointant vers le relais local
@@ -578,10 +566,10 @@ class VlessWsProxyService {
       'policy': {
         'levels': {
           '0': {
-            'handshake': 8,
-            'connIdle': 90,
-            'uplinkOnly': 2,
-            'downlinkOnly': 4,
+            'handshake': 10,
+            'connIdle': 120,
+            'uplinkOnly': 4,
+            'downlinkOnly': 8,
           },
         },
       },
@@ -598,7 +586,7 @@ class VlessWsProxyService {
           'settings': {'auth': 'noauth', 'udp': true},
           'sniffing': {
             'enabled': true,
-            'destOverride': ['http', 'tls', 'quic'],
+            'destOverride': ['http', 'tls'],
           },
         },
         {
@@ -631,6 +619,7 @@ class VlessWsProxyService {
             'network': 'ws',
             'security': 'none',
             'sockopt': {
+              'tcpNoDelay': true,
               'tcpKeepAliveInterval': 15,
             },
             'wsSettings': {
@@ -658,6 +647,12 @@ class VlessWsProxyService {
         'rules': [
           {
             'type': 'field',
+            'network': 'udp',
+            'port': '443',
+            'outboundTag': 'block',
+          },
+          {
+            'type': 'field',
             'ip': directIps,
             'outboundTag': 'direct',
           },
@@ -674,7 +669,8 @@ class VlessWsProxyService {
     String pingUrl = 'http://connectivitycheck.gstatic.com/generate_204',
   }) {
     _pingTimer?.cancel();
-    _pingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    // Laisse d'abord le trafic réel s'installer avant la première vérification.
+    _pingTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       if (!_isRunning) return;
       unawaited(_executeSingleHttpPing(onLog: onLog, pingUrl: pingUrl));
     });
@@ -691,8 +687,6 @@ class VlessWsProxyService {
     try {
       client = HttpClient();
       client.connectionTimeout = const Duration(seconds: 6);
-      // Passe strictement par l'inbound HTTP local de Xray pour vérifier le
-      // vrai trafic dans le tunnel (l'app étant exclue du TUN via blockedApps).
       client.findProxy = (_) => 'PROXY 127.0.0.1:$_localHttpPort';
       final req = await client.getUrl(Uri.parse(pingUrl)).timeout(
             const Duration(seconds: 6),
@@ -703,25 +697,17 @@ class VlessWsProxyService {
       sw.stop();
       _consecutivePingFailures = 0;
       if (_isRunning) {
-        onLog(
-            'HTTP Ping: ${sw.elapsedMilliseconds} ms (HTTP ${resp.statusCode})');
+        onLog('Ping: ${sw.elapsedMilliseconds} ms');
       }
-    } catch (err) {
+    } catch (_) {
       sw.stop();
       _consecutivePingFailures++;
-      if (_isRunning) {
-        onLog('HTTP Ping failed (${sw.elapsedMilliseconds} ms): $err');
-        // Auto-récupération : si le tunnel ne répond plus, libère les sockets
-        // zombies inactifs pour que le proxy accorde de nouveaux slots.
-        if (_consecutivePingFailures >= 2) {
-          final closedCount = _purgeIdleRelays(const Duration(seconds: 18));
-          if (closedCount > 0) {
-            onLog(
-              'Auto-récupération : $closedCount socket(s) inactif(s) libéré(s)',
-            );
-          }
-          _consecutivePingFailures = 0;
+      if (_isRunning && _consecutivePingFailures >= 2) {
+        final closedCount = _purgeIdleRelays(const Duration(seconds: 45));
+        if (closedCount > 0) {
+          onLog('Auto-récupération : $closedCount connexion(s) inactive(s) libérée(s)');
         }
+        _consecutivePingFailures = 0;
       }
     } finally {
       try {
@@ -784,10 +770,17 @@ class VlessWsProxyService {
     }
 
     relayEntry = _ActiveRelayEntry(() => cleanup());
-    // Empêche la saturation du pool de sockets côté proxy (anti-0 B/s).
+    // Libère uniquement les relais réellement inactifs (>= 10s), sans jamais
+    // couper une connexion active qui transfère du trafic.
     if (_activeRelays.length >= _maxConcurrentRelays) {
-      _activeRelays.sort((a, b) => a.lastActivity.compareTo(b.lastActivity));
-      _activeRelays.first.forceClose();
+      final now = DateTime.now();
+      final idleEntries = _activeRelays
+          .where((e) => now.difference(e.lastActivity) >= _minEvictIdle)
+          .toList()
+        ..sort((a, b) => a.lastActivity.compareTo(b.lastActivity));
+      if (idleEntries.isNotEmpty) {
+        idleEntries.first.forceClose();
+      }
     }
     _activeRelays.add(relayEntry);
 
@@ -795,84 +788,115 @@ class VlessWsProxyService {
       try {
         clientSocket.setOption(SocketOption.tcpNoDelay, true);
       } catch (_) {}
+      unawaited(clientSocket.done.catchError((_) {}));
 
-      // Jusqu'à 3 tentatives avec cooldown global adapté au rate-limit HTTP 429
+      // 1) Réutilise le socket TLS pré-établi si disponible et encore vivant
       RawSecureSocket? establishedTls;
-      for (int attempt = 0; attempt < 3; attempt++) {
-        if (!_isRunning || closed) {
-          cleanup();
-          return;
-        }
-        await _acquireHandshakeSlot();
-        if (!_isRunning || closed) {
-          cleanup();
-          return;
-        }
+      StreamSubscription<RawSocketEvent>? reusedSub;
+      Uint8List? earlyServerBytes;
 
-        RawSocket? candidateRaw;
-        try {
-          candidateRaw = await RawSocket.connect(
-            proxy.host,
-            proxy.port,
-            timeout: const Duration(seconds: 12),
-          );
-          try {
-            candidateRaw.setOption(SocketOption.tcpNoDelay, true);
-          } catch (_) {}
-          rawUpstream = candidateRaw;
-          _activeUpstreamSockets.add(candidateRaw);
-
-          await _sendPayloadChunks(
-            candidateRaw,
-            config,
-            target.host,
-            target.port,
-          );
-
-          final upgraded = await _waitForHttp200AndUpgradeTls(
-            rawSocket: candidateRaw,
-            sni: sni.isNotEmpty ? sni : target.host,
-            timeout: const Duration(seconds: 12),
-          );
-          _activeUpstreamSockets.remove(candidateRaw);
-          rawUpstream = null;
-          establishedTls = upgraded.tlsSocket;
+      if (_preWarmedTls != null) {
+        final candidateTls = _preWarmedTls!;
+        final candidateSub = _preWarmedSub;
+        final wasClosed = _preWarmedClosed;
+        final early = _preWarmedEarlyBytes.takeBytes();
+        _preWarmedTls = null;
+        _preWarmedSub = null;
+        _preWarmedClosed = false;
+        if (!wasClosed && candidateSub != null) {
+          establishedTls = candidateTls;
+          reusedSub = candidateSub;
+          if (early.isNotEmpty) earlyServerBytes = early;
           relayEntry.lastActivity = DateTime.now();
-          break;
-        } catch (err) {
-          if (candidateRaw != null) {
-            _activeUpstreamSockets.remove(candidateRaw);
-            try {
-              candidateRaw.shutdown(SocketDirection.both);
-              candidateRaw.close();
-            } catch (_) {}
-            rawUpstream = null;
+        } else {
+          _activeUpstreamSockets.remove(candidateTls);
+          try {
+            await candidateSub?.cancel();
+          } catch (_) {}
+          try {
+            candidateTls.shutdown(SocketDirection.both);
+            candidateTls.close();
+          } catch (_) {}
+        }
+      }
+
+      // 2) Sinon ouvre une nouvelle connexion proxy avec backoff partagé sur 429
+      if (establishedTls == null) {
+        for (int attempt = 0; attempt < 3; attempt++) {
+          if (!_isRunning || closed) {
+            cleanup();
+            return;
           }
-          final errText = err.toString();
-          final isRateLimited = errText.contains('429');
-          if (isRateLimited) {
-            // Pause partagée pour éviter que plusieurs sockets martèlent le proxy.
-            final cooldown = Duration(milliseconds: 2200 + attempt * 1200);
-            final candidateUntil = DateTime.now().add(cooldown);
-            if (candidateUntil.isAfter(_rateLimitUntil)) {
-              _rateLimitUntil = candidateUntil;
-            }
-            _logRelayError(
-              'Relay proxy: HTTP 429, pause globale de ${cooldown.inMilliseconds} ms...',
+          await _acquireHandshakeSlot();
+          if (!_isRunning || closed) {
+            cleanup();
+            return;
+          }
+
+          RawSocket? candidateRaw;
+          try {
+            candidateRaw = await RawSocket.connect(
+              proxy.host,
+              proxy.port,
+              timeout: const Duration(seconds: 12),
             );
-          }
-          final canRetry = attempt < 2 &&
-              _isRunning &&
-              !closed &&
-              (isRateLimited || attempt == 0);
-          if (canRetry) {
-            if (!isRateLimited) {
-              await Future<void>.delayed(const Duration(milliseconds: 450));
+            try {
+              candidateRaw.setOption(SocketOption.tcpNoDelay, true);
+            } catch (_) {}
+            rawUpstream = candidateRaw;
+            _activeUpstreamSockets.add(candidateRaw);
+
+            await _sendPayloadChunks(
+              candidateRaw,
+              config,
+              target.host,
+              target.port,
+            );
+
+            final upgraded = await _waitForHttp200AndUpgradeTls(
+              rawSocket: candidateRaw,
+              sni: sni.isNotEmpty ? sni : target.host,
+              timeout: const Duration(seconds: 12),
+            );
+            _activeUpstreamSockets.remove(candidateRaw);
+            rawUpstream = null;
+            establishedTls = upgraded.tlsSocket;
+            relayEntry.lastActivity = DateTime.now();
+            break;
+          } catch (err) {
+            if (candidateRaw != null) {
+              _activeUpstreamSockets.remove(candidateRaw);
+              try {
+                candidateRaw.shutdown(SocketDirection.both);
+                candidateRaw.close();
+              } catch (_) {}
+              rawUpstream = null;
             }
-            continue;
+            final errText = err.toString();
+            final isRateLimited = errText.contains('429');
+            if (isRateLimited) {
+              final cooldown = Duration(milliseconds: 1600 + attempt * 1000);
+              final candidateUntil = DateTime.now().add(cooldown);
+              if (candidateUntil.isAfter(_rateLimitUntil)) {
+                _rateLimitUntil = candidateUntil;
+              }
+              _logRelayError(
+                'Serveur occupé (429), nouvelle tentative dans ${cooldown.inMilliseconds} ms...',
+              );
+            }
+            final canRetry = attempt < 2 &&
+                _isRunning &&
+                !closed &&
+                (isRateLimited || attempt == 0);
+            if (canRetry) {
+              if (!isRateLimited) {
+                await Future<void>.delayed(const Duration(milliseconds: 300));
+              }
+              continue;
+            }
+            _logRelayError('Relais interrompu: $errText');
+            rethrow;
           }
-          _logRelayError('Relay échec: $errText');
-          rethrow;
         }
       }
 
@@ -885,16 +909,28 @@ class VlessWsProxyService {
       _activeUpstreamSockets.add(establishedTls);
 
       final activeTls = establishedTls;
-
-      // Bidirectionnel : Xray (clientSocket) <-> Proxy+TLS (activeTls)
-      // avec contrôle de backpressure et watchdog anti-blocage d'écriture.
       final pendingWrites = BytesBuilder(copy: false);
+      bool clientHalfClosed = false;
+
+      void resetWriteStallTimer() {
+        writeStallTimer?.cancel();
+        writeStallTimer = Timer(const Duration(seconds: 15), () {
+          if (!closed && pendingWrites.isNotEmpty) {
+            cleanup();
+          }
+        });
+      }
 
       void flushPendingToTls() {
-        if (closed || pendingWrites.isEmpty) {
+        if (closed) return;
+        if (pendingWrites.isEmpty) {
           writeStallTimer?.cancel();
           writeStallTimer = null;
-          if (!closed && clientSub?.isPaused == true) {
+          if (clientHalfClosed) {
+            cleanup(graceful: true);
+            return;
+          }
+          if (clientSub?.isPaused == true) {
             clientSub?.resume();
           }
           return;
@@ -912,15 +948,18 @@ class VlessWsProxyService {
                 clientSub?.isPaused == false) {
               clientSub?.pause();
             }
-            writeStallTimer ??= Timer(const Duration(seconds: 12), () {
-              if (!closed && pendingWrites.isNotEmpty) {
-                cleanup();
-              }
-            });
+            // Ne réinitialise le watchdog que si des octets progressent vraiment.
+            if (written > 0 || writeStallTimer == null) {
+              resetWriteStallTimer();
+            }
           } else {
             activeTls.writeEventsEnabled = false;
             writeStallTimer?.cancel();
             writeStallTimer = null;
+            if (clientHalfClosed) {
+              cleanup(graceful: true);
+              return;
+            }
             if (clientSub?.isPaused == true) {
               clientSub?.resume();
             }
@@ -944,23 +983,44 @@ class VlessWsProxyService {
         }
       }
 
-      tlsSub = activeTls.listen(
-        (RawSocketEvent event) {
-          if (event == RawSocketEvent.read) {
-            drainTlsReads();
-          } else if (event == RawSocketEvent.write) {
-            flushPendingToTls();
-          } else if (event == RawSocketEvent.readClosed) {
-            drainTlsReads();
-            cleanup(graceful: true);
-          } else if (event == RawSocketEvent.closed) {
-            cleanup(graceful: true);
+      void onTlsEvent(RawSocketEvent event) {
+        if (event == RawSocketEvent.read) {
+          drainTlsReads();
+        } else if (event == RawSocketEvent.write) {
+          flushPendingToTls();
+        } else if (event == RawSocketEvent.readClosed) {
+          drainTlsReads();
+          cleanup(graceful: true);
+        } else if (event == RawSocketEvent.closed) {
+          cleanup(graceful: true);
+        }
+      }
+
+      if (reusedSub != null) {
+        tlsSub = reusedSub;
+        reusedSub.onData(onTlsEvent);
+        reusedSub.onError((_) => cleanup());
+        reusedSub.onDone(() => cleanup(graceful: true));
+        if (reusedSub.isPaused) {
+          reusedSub.resume();
+        }
+        if (earlyServerBytes != null && earlyServerBytes.isNotEmpty) {
+          try {
+            clientSocket.add(earlyServerBytes);
+          } catch (_) {
+            cleanup();
+            return;
           }
-        },
-        onError: (_) => cleanup(),
-        onDone: () => cleanup(graceful: true),
-        cancelOnError: true,
-      );
+        }
+        drainTlsReads();
+      } else {
+        tlsSub = activeTls.listen(
+          onTlsEvent,
+          onError: (_) => cleanup(),
+          onDone: () => cleanup(graceful: true),
+          cancelOnError: true,
+        );
+      }
 
       clientSub = clientSocket.listen(
         (Uint8List data) {
@@ -970,7 +1030,14 @@ class VlessWsProxyService {
           flushPendingToTls();
         },
         onError: (_) => cleanup(),
-        onDone: () => cleanup(graceful: true),
+        onDone: () {
+          clientHalfClosed = true;
+          if (pendingWrites.isEmpty) {
+            cleanup(graceful: true);
+          } else {
+            flushPendingToTls();
+          }
+        },
         cancelOnError: true,
       );
     } catch (_) {
@@ -988,6 +1055,25 @@ class VlessWsProxyService {
     _watchdogTimer?.cancel();
     _watchdogTimer = null;
     _activeRelays.clear();
+
+    final preSub = _preWarmedSub;
+    final preTls = _preWarmedTls;
+    _preWarmedSub = null;
+    _preWarmedTls = null;
+    _preWarmedClosed = false;
+    _preWarmedEarlyBytes.clear();
+    if (preSub != null) {
+      try {
+        await preSub.cancel();
+      } catch (_) {}
+    }
+    if (preTls != null) {
+      _activeUpstreamSockets.remove(preTls);
+      try {
+        preTls.shutdown(SocketDirection.both);
+        preTls.close();
+      } catch (_) {}
+    }
 
     final clients = List<Socket>.from(_activeClientSockets);
     _activeClientSockets.clear();
@@ -1151,73 +1237,6 @@ class VlessWsProxyService {
     }
   }
 
-  /// Lit uniquement la première ligne HTTP (ex: `HTTP/1.1 101 Switching Protocols`)
-  /// depuis le `RawSecureSocket` lors de la sonde WebSocket.
-  static Future<String> _readHttpStatusLineFromRaw(
-    RawSecureSocket socket, {
-    required Duration timeout,
-  }) async {
-    final completer = Completer<String>();
-    final headerBytes = <int>[];
-    Timer? timer;
-    late final StreamSubscription<RawSocketEvent> sub;
-
-    timer = Timer(timeout, () {
-      if (!completer.isCompleted) {
-        sub.cancel();
-        completer.completeError(
-          TimeoutException('Timeout en attente de la réponse WebSocket'),
-        );
-      }
-    });
-
-    sub = socket.listen(
-      (RawSocketEvent event) {
-        if (event == RawSocketEvent.read) {
-          while (true) {
-            final one = socket.read(1);
-            if (one == null || one.isEmpty) break;
-            headerBytes.add(one[0]);
-            final n = headerBytes.length;
-            if (n >= 4 &&
-                headerBytes[n - 4] == 13 &&
-                headerBytes[n - 3] == 10 &&
-                headerBytes[n - 2] == 13 &&
-                headerBytes[n - 1] == 10) {
-              timer?.cancel();
-              sub.cancel();
-              final rawHeader = latin1.decode(
-                headerBytes.sublist(0, n - 4),
-                allowInvalid: true,
-              );
-              final statusLine = rawHeader.split('\r\n').first.trim();
-              if (!completer.isCompleted) {
-                completer.complete(statusLine);
-              }
-              return;
-            }
-          }
-        } else if (event == RawSocketEvent.readClosed ||
-            event == RawSocketEvent.closed) {
-          timer?.cancel();
-          if (!completer.isCompleted) {
-            final rawHeader = latin1.decode(headerBytes, allowInvalid: true);
-            completer.complete(rawHeader.split('\r\n').first.trim());
-          }
-        }
-      },
-      onError: (Object err) {
-        timer?.cancel();
-        if (!completer.isCompleted) {
-          completer.completeError(err);
-        }
-      },
-      cancelOnError: true,
-    );
-
-    return completer.future;
-  }
-
   /// Écrit un buffer complet sur un `RawSocket` (gère les écritures partielles).
   static void _writeAllRaw(RawSocket socket, Uint8List data) {
     int offset = 0;
@@ -1231,77 +1250,5 @@ class VlessWsProxyService {
   static bool _isHttp200Status(String statusLine) {
     return RegExp(r'^HTTP\/\d(?:\.\d)?\s+200\b', caseSensitive: false)
         .hasMatch(statusLine.trim());
-  }
-
-  static String _generateWebSocketKey() {
-    final rnd = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
-    return base64Encode(bytes);
-  }
-
-  /// Construit un en-tête VLESS v0 minimal (version + UUID 16B + addonLen + CMD TCP + port + host).
-  static Uint8List _buildVlessHandshakeFrame({
-    required String uuid,
-    required String destHost,
-    required int destPort,
-  }) {
-    final uuidBytes = _parseUuidBytes(uuid);
-    final hostBytes = utf8.encode(destHost);
-    final out = BytesBuilder(copy: false);
-    out.addByte(0x00); // VLESS version 0
-    out.add(uuidBytes); // 16-byte UUID
-    out.addByte(0x00); // Addons length
-    out.addByte(0x01); // Command: TCP
-    out.addByte((destPort >> 8) & 0xFF);
-    out.addByte(destPort & 0xFF);
-    out.addByte(0x02); // Address type: domain
-    out.addByte(hostBytes.length & 0xFF);
-    out.add(hostBytes);
-    return out.toBytes();
-  }
-
-  static Uint8List _parseUuidBytes(String uuid) {
-    final hex = uuid.replaceAll('-', '').trim();
-    if (hex.length == 32 && RegExp(r'^[0-9a-fA-F]+$').hasMatch(hex)) {
-      final bytes = Uint8List(16);
-      for (int i = 0; i < 16; i++) {
-        bytes[i] = int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16);
-      }
-      return bytes;
-    }
-    final raw = utf8.encode(uuid);
-    final out = Uint8List(16);
-    for (int i = 0; i < 16; i++) {
-      out[i] = i < raw.length ? raw[i] : 0;
-    }
-    return out;
-  }
-
-  /// Emballe des octets dans une trame binaire WebSocket client masquée (RFC 6455).
-  static Uint8List _wrapClientBinaryWsFrame(Uint8List payload) {
-    final rnd = Random.secure();
-    final mask = Uint8List.fromList(
-      List<int>.generate(4, (_) => rnd.nextInt(256)),
-    );
-    final frame = BytesBuilder(copy: false);
-    frame.addByte(0x82); // FIN=1, opcode=0x02 (binary)
-    final len = payload.length;
-    if (len < 126) {
-      frame.addByte(0x80 | len);
-    } else if (len <= 0xFFFF) {
-      frame.addByte(0x80 | 126);
-      frame.addByte((len >> 8) & 0xFF);
-      frame.addByte(len & 0xFF);
-    } else {
-      frame.addByte(0x80 | 127);
-      for (int i = 7; i >= 0; i--) {
-        frame.addByte((len >> (8 * i)) & 0xFF);
-      }
-    }
-    frame.add(mask);
-    for (int i = 0; i < len; i++) {
-      frame.addByte(payload[i] ^ mask[i % 4]);
-    }
-    return frame.toBytes();
   }
 }
