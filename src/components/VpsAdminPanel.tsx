@@ -187,6 +187,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
   const [signingIn, setSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>('');
   const [firestoreAccessError, setFirestoreAccessError] = useState<string>('');
+  const [retryTick, setRetryTick] = useState<number>(0);
 
   // Global VPS VLESS & Host settings
   const [vlessTemplate, setVlessTemplate] = useState<string>(DEFAULT_VLESS_TEMPLATE);
@@ -346,8 +347,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       },
       (err) => {
         setLoadingClients(false);
+        const code = err?.code || 'unknown';
         setFirestoreAccessError(
-          `Firestore a refusé l’accès au compte ${user.email}. Les règles déployées sur ce projet Firebase doivent autoriser ce compte (ou connectez-vous avec djiogofoyet@gmail.com).`
+          code === 'permission-denied'
+            ? `Accès Firestore refusé (${code}) pour ${user.email}. Vérifiez que le compte est bien autorisé et réessayez.`
+            : `Impossible de joindre Firestore (${code}). Vérifiez votre connexion Internet puis réessayez.`
         );
         try {
           handleFirestoreError(err, OperationType.GET, 'vps_settings/default');
@@ -387,8 +391,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       },
       (err) => {
         setLoadingClients(false);
+        const code = err?.code || 'unknown';
         setFirestoreAccessError(
-          `Firestore a refusé la lecture des clients pour ${user.email}. Déployez les règles Firestore mises à jour sur le projet Firebase ou connectez-vous avec djiogofoyet@gmail.com.`
+          code === 'permission-denied'
+            ? `Lecture des clients refusée (${code}) pour ${user.email}. Vérifiez les règles Firestore déployées et réessayez.`
+            : `Impossible de charger les clients depuis Firestore (${code}). Vérifiez votre connexion Internet puis réessayez.`
         );
         try {
           handleFirestoreError(err, OperationType.LIST, 'vpn_clients');
@@ -402,7 +409,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       unsubSettings();
       unsubClients();
     };
-  }, [authReady, user, isAdminVerified, hostTouchedManually]);
+  }, [authReady, user, isAdminVerified, hostTouchedManually, retryTick]);
 
   const compiledPreviewVless = useMemo(
     () => buildVlessWithHost(vlessTemplate, defaultHost),
@@ -417,8 +424,10 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
     setAuthError('');
+    setFirestoreAccessError('');
     try {
       await signInWithPopup(auth, googleProvider);
+      setRetryTick((t) => t + 1);
       onShowToast('Connexion réussie. Vérification de l’accès...');
     } catch (error) {
       const code =
@@ -428,11 +437,17 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       const rawMsg = error instanceof Error ? error.message : 'Échec de connexion Google.';
       const friendly =
         code === 'auth/popup-blocked'
-          ? 'La fenêtre de connexion Google a été bloquée par votre navigateur. Autorisez les pop-ups puis réessayez.'
+          ? `La fenêtre de connexion Google a été bloquée par votre navigateur (${code}). Autorisez les pop-ups puis réessayez.`
           : code === 'auth/popup-closed-by-user'
-          ? 'La fenêtre de connexion Google a été fermée avant la fin.'
+          ? `La fenêtre de connexion Google a été fermée avant la fin (${code}).`
+          : code === 'auth/cancelled-popup-request'
+          ? `Une autre fenêtre de connexion est déjà ouverte (${code}). Fermez-la puis réessayez.`
           : code === 'auth/unauthorized-domain'
-          ? 'Ce domaine n’est pas encore autorisé dans Firebase Auth.'
+          ? `Ce domaine (${window.location.hostname}) n’est pas encore autorisé dans Firebase Console → Authentication → Settings → Authorized domains (${code}).`
+          : code === 'auth/network-request-failed'
+          ? `Erreur réseau pendant la connexion Google (${code}). Vérifiez votre connexion Internet.`
+          : code
+          ? `${rawMsg} (${code})`
           : rawMsg;
       setAuthError(friendly);
       onShowToast(`Connexion annulée ou refusée : ${friendly}`);
@@ -929,6 +944,16 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           {firestoreAccessError}
         </p>
         <div className="flex flex-wrap gap-2.5 justify-center pt-1">
+          <button
+            onClick={() => {
+              setFirestoreAccessError('');
+              setRetryTick((t) => t + 1);
+            }}
+            className="min-h-[42px] px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold flex items-center gap-2"
+          >
+            <RefreshCw size={15} />
+            <span>Réessayer</span>
+          </button>
           <button
             onClick={handleGoogleSignIn}
             disabled={signingIn}

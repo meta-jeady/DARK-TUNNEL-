@@ -554,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen>
   DateTime? _lastConsumedSyncAt;
   static const String _panelProjectId = "intricate-mile-5v4kj";
   static const String _panelDatabaseId =
-      "ai-studio-vps-ba0485bf-ab00-4b88-ba75-82d2a4430f12";
+      "ai-studio-darktunnel-378fad6e-12df-460c-9c91-3aa4921b312b";
   static const String _panelApiKey =
       "AIzaSyCVE6ZByoNGhZKUwAVNQjawrANrYbrScbw";
   static const String _broadcastUrl =
