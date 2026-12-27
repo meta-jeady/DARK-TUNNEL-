@@ -38,9 +38,9 @@
         android:label="Orange VPN"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"
-        android:extractNativeLibs="true"
         android:requestLegacyExternalStorage="true">
 
         <activity
@@ -89,7 +89,7 @@
                 <data android:scheme="file" />
                 <data android:scheme="content" />
                 <data android:mimeType="*/*" />
-                <data android:pathPattern=".*\\.kct" />
+                <data android:pathPattern=".*\.kct" />
                 <data android:host="*" />
             </intent-filter>
 
