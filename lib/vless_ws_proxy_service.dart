@@ -37,8 +37,103 @@ class VlessWsProxyConfig {
   static const String _prefProxy = 'vwp_proxy';
   static const String _prefPayload = 'vwp_payload';
 
+  static const String uriScheme = 'vless-proxy://';
+
+  static const String defaultTargetServer = 'alt13.yt3.ggpht.com:443';
+  static const String defaultUuid = 'd8a6b1c2-3f4e-4a5b-8c9d-1e2f3a4b5c6d';
+  static const String defaultPath = '/@kcorp-tech237';
+  static const String defaultSni = 'alt13.yt3.ggpht.com';
+  static const String defaultHeaderHost = 'kcorp-deployer.ai.studio';
+  static const String defaultProxy = '157.240.196.32:8080';
   static const String defaultPayloadTemplate =
-      'CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf][crlf]';
+      'CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf]x-iorg-bsid: @qaysarshansez[crlf][crlf]';
+
+  /// Profil serveur pré-chargé (activable depuis le Panel VPS en temps réel).
+  static const VlessWsProxyConfig defaultPreset = VlessWsProxyConfig(
+    targetServer: defaultTargetServer,
+    uuid: defaultUuid,
+    path: defaultPath,
+    sni: defaultSni,
+    headerHost: defaultHeaderHost,
+    proxy: defaultProxy,
+    payload: defaultPayloadTemplate,
+  );
+
+  static bool isProxyUri(String raw) =>
+      raw.trim().toLowerCase().startsWith(uriScheme);
+
+  /// Encode la configuration Proxy -> Target en URI compacte `vless-proxy://...`
+  /// stockable directement dans `vpn_clients.vlessConfig` sur Firestore.
+  String toUri({String remark = 'VLess-WS-Proxy'}) {
+    final target = parsedTarget;
+    final cleanTarget = target != null
+        ? '${target.host}:${target.port}'
+        : targetServer.trim();
+    final qp = <String, String>{
+      'path': normalizedPath,
+      'sni': effectiveSni,
+      'host': effectiveHeaderHost,
+      'proxy': proxy.trim(),
+      'payload': payload.trim().isEmpty ? defaultPayloadTemplate : payload,
+    };
+    final query = qp.entries
+        .map((e) =>
+            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
+        .join('&');
+    final safeRemark = Uri.encodeComponent(remark.trim().isEmpty ? 'VLess-WS-Proxy' : remark.trim());
+    return '$uriScheme${Uri.encodeComponent(uuid.trim())}@$cleanTarget?$query#$safeRemark';
+  }
+
+  /// Parse une URI `vless-proxy://uuid@target:port?path=...&sni=...&host=...&proxy=...&payload=...#tag`.
+  static VlessWsProxyConfig? fromUri(String raw) {
+    final trimmed = raw.trim();
+    if (!isProxyUri(trimmed)) return null;
+    try {
+      final body = trimmed.substring(uriScheme.length);
+      final hashIdx = body.indexOf('#');
+      final beforeHash = hashIdx >= 0 ? body.substring(0, hashIdx) : body;
+      final qIdx = beforeHash.indexOf('?');
+      final authority = qIdx >= 0 ? beforeHash.substring(0, qIdx) : beforeHash;
+      final rawQuery = qIdx >= 0 ? beforeHash.substring(qIdx + 1) : '';
+      final atIdx = authority.lastIndexOf('@');
+      if (atIdx < 0) return null;
+
+      final uuid = Uri.decodeComponent(authority.substring(0, atIdx)).trim();
+      final targetServer =
+          authority.substring(atIdx + 1).replaceAll(RegExp(r'/+$'), '').trim();
+      if (uuid.isEmpty || targetServer.isEmpty) return null;
+
+      final params = <String, String>{};
+      if (rawQuery.isNotEmpty) {
+        for (final pair in rawQuery.split('&')) {
+          if (pair.isEmpty) continue;
+          final eqIdx = pair.indexOf('=');
+          final k = (eqIdx >= 0 ? pair.substring(0, eqIdx) : pair)
+              .trim()
+              .toLowerCase();
+          final v = eqIdx >= 0 ? pair.substring(eqIdx + 1) : '';
+          if (k.isNotEmpty) {
+            params[k] = Uri.decodeQueryComponent(v);
+          }
+        }
+      }
+
+      return VlessWsProxyConfig(
+        targetServer: targetServer,
+        uuid: uuid,
+        path: (params['path'] ?? defaultPath).trim(),
+        sni: (params['sni'] ?? defaultSni).trim(),
+        headerHost: (params['host'] ?? params['headerhost'] ?? defaultHeaderHost)
+            .trim(),
+        proxy: (params['proxy'] ?? defaultProxy).trim(),
+        payload: (params['payload'] ?? '').isNotEmpty
+            ? params['payload']!
+            : defaultPayloadTemplate,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<VlessWsProxyConfig> loadFromPrefs() async {
     final p = await SharedPreferences.getInstance();
@@ -216,23 +311,38 @@ class VlessWsProxyConfig {
 /// Utilise `RawSocket` + `RawSecureSocket.secure(..., subscription: sub)` pour
 /// effectuer un véritable upgrade TLS sur le MÊME socket TCP après lecture de
 /// la réponse `HTTP 200` (sans jamais fermer ni sur-lire le flux TCP).
+class _ActiveRelayEntry {
+  final void Function() forceClose;
+  DateTime lastActivity = DateTime.now();
+
+  _ActiveRelayEntry(this.forceClose);
+}
+
 class VlessWsProxyService {
   VlessWsProxyService._();
   static final VlessWsProxyService instance = VlessWsProxyService._();
 
   ServerSocket? _localRelay;
   Timer? _pingTimer;
+  Timer? _watchdogTimer;
   bool _isRunning = false;
   int? _localRelayPort;
   int _localHttpPort = 10809;
   int _localSocksPort = 10808;
   final Set<Socket> _activeClientSockets = <Socket>{};
   final Set<RawSocket> _activeUpstreamSockets = <RawSocket>{};
+  final List<_ActiveRelayEntry> _activeRelays = <_ActiveRelayEntry>[];
   void Function(String message)? _onLog;
   DateTime? _lastRelayErrorAt;
   bool _pingInFlight = false;
+  int _consecutivePingFailures = 0;
   Future<void> _handshakeGate = Future<void>.value();
   DateTime _lastHandshakeAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _rateLimitUntil = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static const int _maxConcurrentRelays = 20;
+  static const Duration _relayIdleTimeout = Duration(seconds: 75);
+  static const int _maxPendingWriteBytes = 64 * 1024;
 
   bool get isRunning => _isRunning;
   int? get localRelayPort => _localRelayPort;
@@ -251,20 +361,49 @@ class VlessWsProxyService {
     cb(message);
   }
 
+  /// Ferme les relais inactifs pour libérer les slots côté proxy (anti-zombie).
+  int _purgeIdleRelays(Duration maxIdle) {
+    final now = DateTime.now();
+    final stale = _activeRelays
+        .where((e) => now.difference(e.lastActivity) >= maxIdle)
+        .toList(growable: false);
+    for (final entry in stale) {
+      entry.forceClose();
+    }
+    return stale.length;
+  }
+
+  void _startWatchdog() {
+    _watchdogTimer?.cancel();
+    _watchdogTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!_isRunning) return;
+      _purgeIdleRelays(_relayIdleTimeout);
+    });
+  }
+
   /// Espace légèrement les requêtes HTTP CONNECT simultanées vers le proxy
-  /// pour éviter les erreurs `HTTP/1.1 429 Too Many Requests` en rafale.
+  /// et respecte un cooldown partagé si le proxy renvoie `HTTP/1.1 429`.
   Future<void> _acquireHandshakeSlot() {
     final prev = _handshakeGate;
     final completer = Completer<void>();
     _handshakeGate = completer.future;
     return prev.then((_) async {
-      const minGap = Duration(milliseconds: 350);
-      final elapsed = DateTime.now().difference(_lastHandshakeAt);
-      if (elapsed < minGap) {
-        await Future<void>.delayed(minGap - elapsed);
+      try {
+        final now = DateTime.now();
+        if (now.isBefore(_rateLimitUntil)) {
+          await Future<void>.delayed(_rateLimitUntil.difference(now));
+        }
+        const minGap = Duration(milliseconds: 420);
+        final elapsed = DateTime.now().difference(_lastHandshakeAt);
+        if (elapsed < minGap) {
+          await Future<void>.delayed(minGap - elapsed);
+        }
+        _lastHandshakeAt = DateTime.now();
+      } finally {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
       }
-      _lastHandshakeAt = DateTime.now();
-      completer.complete();
     });
   }
 
@@ -281,8 +420,10 @@ class VlessWsProxyService {
     _onLog = onLog;
     _lastRelayErrorAt = null;
     _pingInFlight = false;
+    _consecutivePingFailures = 0;
     _handshakeGate = Future<void>.value();
     _lastHandshakeAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _rateLimitUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
     final validationError = config.validate();
     if (validationError != null) {
@@ -388,6 +529,7 @@ class VlessWsProxyService {
       onError: (_) {},
       cancelOnError: false,
     );
+    _startWatchdog();
 
     // Marque la fin de la sonde pour espacer la première connexion du relais
     // (évite le 429 immédiat sur les proxys strictement limités).
@@ -433,7 +575,18 @@ class VlessWsProxyService {
 
     final cfg = <String, dynamic>{
       'log': {'loglevel': 'warning'},
+      'policy': {
+        'levels': {
+          '0': {
+            'handshake': 8,
+            'connIdle': 90,
+            'uplinkOnly': 2,
+            'downlinkOnly': 4,
+          },
+        },
+      },
       'dns': {
+        'queryStrategy': 'UseIPv4',
         'servers': ['1.1.1.1', '8.8.8.8'],
       },
       'inbounds': [
@@ -477,10 +630,14 @@ class VlessWsProxyService {
           'streamSettings': {
             'network': 'ws',
             'security': 'none',
+            'sockopt': {
+              'tcpKeepAliveInterval': 15,
+            },
             'wsSettings': {
               'path': path,
               'headers': {
                 'Host': headerHost,
+                'User-Agent': 'Mozilla/5.0',
               },
             },
           },
@@ -510,13 +667,14 @@ class VlessWsProxyService {
     return jsonEncode(cfg);
   }
 
-  /// Démarre le HTTP Ping périodique toutes les 5 secondes dans la zone de logs.
+  /// Démarre le HTTP Ping périodique toutes les 15 secondes afin de surveiller
+  /// le tunnel réel sans saturer les proxys limités en `HTTP 429`.
   void startHttpPing({
     required void Function(String message) onLog,
     String pingUrl = 'http://connectivitycheck.gstatic.com/generate_204',
   }) {
     _pingTimer?.cancel();
-    _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _pingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!_isRunning) return;
       unawaited(_executeSingleHttpPing(onLog: onLog, pingUrl: pingUrl));
     });
@@ -532,25 +690,38 @@ class VlessWsProxyService {
     HttpClient? client;
     try {
       client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 5);
+      client.connectionTimeout = const Duration(seconds: 6);
       // Passe strictement par l'inbound HTTP local de Xray pour vérifier le
       // vrai trafic dans le tunnel (l'app étant exclue du TUN via blockedApps).
       client.findProxy = (_) => 'PROXY 127.0.0.1:$_localHttpPort';
       final req = await client.getUrl(Uri.parse(pingUrl)).timeout(
-            const Duration(seconds: 5),
+            const Duration(seconds: 6),
           );
       req.headers.set(HttpHeaders.connectionHeader, 'close');
-      final resp = await req.close().timeout(const Duration(seconds: 5));
+      final resp = await req.close().timeout(const Duration(seconds: 6));
       await resp.drain<void>();
       sw.stop();
+      _consecutivePingFailures = 0;
       if (_isRunning) {
         onLog(
             'HTTP Ping: ${sw.elapsedMilliseconds} ms (HTTP ${resp.statusCode})');
       }
     } catch (err) {
       sw.stop();
+      _consecutivePingFailures++;
       if (_isRunning) {
         onLog('HTTP Ping failed (${sw.elapsedMilliseconds} ms): $err');
+        // Auto-récupération : si le tunnel ne répond plus, libère les sockets
+        // zombies inactifs pour que le proxy accorde de nouveaux slots.
+        if (_consecutivePingFailures >= 2) {
+          final closedCount = _purgeIdleRelays(const Duration(seconds: 18));
+          if (closedCount > 0) {
+            onLog(
+              'Auto-récupération : $closedCount socket(s) inactif(s) libéré(s)',
+            );
+          }
+          _consecutivePingFailures = 0;
+        }
       }
     } finally {
       try {
@@ -574,11 +745,16 @@ class VlessWsProxyService {
     RawSecureSocket? tlsUpstream;
     StreamSubscription<Uint8List>? clientSub;
     StreamSubscription<RawSocketEvent>? tlsSub;
+    Timer? writeStallTimer;
     bool closed = false;
+    late final _ActiveRelayEntry relayEntry;
 
     void cleanup({bool graceful = false}) {
       if (closed) return;
       closed = true;
+      writeStallTimer?.cancel();
+      writeStallTimer = null;
+      _activeRelays.remove(relayEntry);
       clientSub?.cancel();
       tlsSub?.cancel();
       _activeClientSockets.remove(clientSocket);
@@ -607,12 +783,20 @@ class VlessWsProxyService {
       } catch (_) {}
     }
 
+    relayEntry = _ActiveRelayEntry(() => cleanup());
+    // Empêche la saturation du pool de sockets côté proxy (anti-0 B/s).
+    if (_activeRelays.length >= _maxConcurrentRelays) {
+      _activeRelays.sort((a, b) => a.lastActivity.compareTo(b.lastActivity));
+      _activeRelays.first.forceClose();
+    }
+    _activeRelays.add(relayEntry);
+
     try {
       try {
         clientSocket.setOption(SocketOption.tcpNoDelay, true);
       } catch (_) {}
 
-      // Jusqu'à 3 tentatives avec backoff adapté au rate-limit HTTP 429
+      // Jusqu'à 3 tentatives avec cooldown global adapté au rate-limit HTTP 429
       RawSecureSocket? establishedTls;
       for (int attempt = 0; attempt < 3; attempt++) {
         if (!_isRunning || closed) {
@@ -653,6 +837,7 @@ class VlessWsProxyService {
           _activeUpstreamSockets.remove(candidateRaw);
           rawUpstream = null;
           establishedTls = upgraded.tlsSocket;
+          relayEntry.lastActivity = DateTime.now();
           break;
         } catch (err) {
           if (candidateRaw != null) {
@@ -665,18 +850,25 @@ class VlessWsProxyService {
           }
           final errText = err.toString();
           final isRateLimited = errText.contains('429');
-          final canRetry = attempt < 2 && _isRunning && !closed &&
+          if (isRateLimited) {
+            // Pause partagée pour éviter que plusieurs sockets martèlent le proxy.
+            final cooldown = Duration(milliseconds: 2200 + attempt * 1200);
+            final candidateUntil = DateTime.now().add(cooldown);
+            if (candidateUntil.isAfter(_rateLimitUntil)) {
+              _rateLimitUntil = candidateUntil;
+            }
+            _logRelayError(
+              'Relay proxy: HTTP 429, pause globale de ${cooldown.inMilliseconds} ms...',
+            );
+          }
+          final canRetry = attempt < 2 &&
+              _isRunning &&
+              !closed &&
               (isRateLimited || attempt == 0);
           if (canRetry) {
-            final delay = isRateLimited
-                ? Duration(milliseconds: 1500 * (attempt + 1))
-                : const Duration(milliseconds: 350);
-            if (isRateLimited) {
-              _logRelayError(
-                'Relay proxy: HTTP 429, nouvelle tentative dans ${delay.inMilliseconds} ms...',
-              );
+            if (!isRateLimited) {
+              await Future<void>.delayed(const Duration(milliseconds: 450));
             }
-            await Future<void>.delayed(delay);
             continue;
           }
           _logRelayError('Relay échec: $errText');
@@ -695,18 +887,43 @@ class VlessWsProxyService {
       final activeTls = establishedTls;
 
       // Bidirectionnel : Xray (clientSocket) <-> Proxy+TLS (activeTls)
+      // avec contrôle de backpressure et watchdog anti-blocage d'écriture.
       final pendingWrites = BytesBuilder(copy: false);
 
       void flushPendingToTls() {
-        if (closed || pendingWrites.isEmpty) return;
+        if (closed || pendingWrites.isEmpty) {
+          writeStallTimer?.cancel();
+          writeStallTimer = null;
+          if (!closed && clientSub?.isPaused == true) {
+            clientSub?.resume();
+          }
+          return;
+        }
         final data = pendingWrites.takeBytes();
         try {
           final written = activeTls.write(data);
+          if (written > 0) {
+            relayEntry.lastActivity = DateTime.now();
+          }
           if (written < data.length) {
             pendingWrites.add(data.sublist(written));
             activeTls.writeEventsEnabled = true;
+            if (pendingWrites.length >= _maxPendingWriteBytes &&
+                clientSub?.isPaused == false) {
+              clientSub?.pause();
+            }
+            writeStallTimer ??= Timer(const Duration(seconds: 12), () {
+              if (!closed && pendingWrites.isNotEmpty) {
+                cleanup();
+              }
+            });
           } else {
             activeTls.writeEventsEnabled = false;
+            writeStallTimer?.cancel();
+            writeStallTimer = null;
+            if (clientSub?.isPaused == true) {
+              clientSub?.resume();
+            }
           }
         } catch (_) {
           cleanup();
@@ -717,6 +934,7 @@ class VlessWsProxyService {
         while (!closed) {
           final chunk = activeTls.read();
           if (chunk == null || chunk.isEmpty) break;
+          relayEntry.lastActivity = DateTime.now();
           try {
             clientSocket.add(chunk);
           } catch (_) {
@@ -747,6 +965,7 @@ class VlessWsProxyService {
       clientSub = clientSocket.listen(
         (Uint8List data) {
           if (data.isEmpty || closed) return;
+          relayEntry.lastActivity = DateTime.now();
           pendingWrites.add(data);
           flushPendingToTls();
         },
@@ -762,9 +981,13 @@ class VlessWsProxyService {
   Future<void> stop() async {
     _isRunning = false;
     _pingInFlight = false;
+    _consecutivePingFailures = 0;
     _onLog = null;
     _pingTimer?.cancel();
     _pingTimer = null;
+    _watchdogTimer?.cancel();
+    _watchdogTimer = null;
+    _activeRelays.clear();
 
     final clients = List<Socket>.from(_activeClientSockets);
     _activeClientSockets.clear();

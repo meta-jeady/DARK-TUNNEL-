@@ -23,7 +23,7 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
   isSuspended = false,
   onClick,
   isBlue,
-  modeLabel = 'VLESS / VMess',
+  modeLabel = '',
 }) => {
   const [burstKey, setBurstKey] = useState(0);
   const [prevConnected, setPrevConnected] = useState(isConnected);
@@ -271,17 +271,19 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
               : 'Connecter'}
           </span>
 
-          <span
-            className={`mt-0.5 text-[8.5px] font-mono font-semibold ${
-              isConnected || isConnecting || isSuspended
-                ? 'text-white/85'
-                : isBlue
-                ? 'text-emerald-200/85'
-                : 'text-emerald-600'
-            }`}
-          >
-            {modeLabel}
-          </span>
+          {modeLabel && (
+            <span
+              className={`mt-0.5 text-[8.5px] font-mono font-semibold ${
+                isConnected || isConnecting || isSuspended
+                  ? 'text-white/85'
+                  : isBlue
+                  ? 'text-emerald-200/85'
+                  : 'text-emerald-600'
+              }`}
+            >
+              {modeLabel}
+            </span>
+          )}
         </div>
       </button>
     </div>

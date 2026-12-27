@@ -53,6 +53,58 @@ import {
   isValidAppId,
   parseVlessUri,
 } from '../utils/vless';
+import {
+  buildVlessProxyUri,
+  DEFAULT_VLESS_WS_PROXY_CONFIG,
+  isVlessProxyUri,
+  MODE_VLESS_WS_PROXY,
+  parseVlessProxyUri,
+  validateVlessWsProxyConfig,
+  VlessWsProxyConfig,
+} from '../services/vlessWsProxyService';
+
+type PanelTransportMode = 'vless' | 'vless-ws-proxy';
+const PANEL_PROXY_STORAGE_KEY = 'orange_vps_panel_proxy_preset';
+
+function loadPanelProxyPreset(): VlessWsProxyConfig {
+  try {
+    const raw = window.localStorage.getItem(PANEL_PROXY_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_VLESS_WS_PROXY_CONFIG };
+    const parsed = JSON.parse(raw) as Partial<VlessWsProxyConfig>;
+    return {
+      targetServer:
+        typeof parsed.targetServer === 'string' && parsed.targetServer.trim()
+          ? parsed.targetServer
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.targetServer,
+      uuid:
+        typeof parsed.uuid === 'string' && parsed.uuid.trim()
+          ? parsed.uuid
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.uuid,
+      path:
+        typeof parsed.path === 'string' && parsed.path.trim()
+          ? parsed.path
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.path,
+      sni:
+        typeof parsed.sni === 'string' && parsed.sni.trim()
+          ? parsed.sni
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.sni,
+      headerHost:
+        typeof parsed.headerHost === 'string' && parsed.headerHost.trim()
+          ? parsed.headerHost
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.headerHost,
+      proxy:
+        typeof parsed.proxy === 'string' && parsed.proxy.trim()
+          ? parsed.proxy
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.proxy,
+      payload:
+        typeof parsed.payload === 'string' && parsed.payload.trim()
+          ? parsed.payload
+          : DEFAULT_VLESS_WS_PROXY_CONFIG.payload,
+    };
+  } catch {
+    return { ...DEFAULT_VLESS_WS_PROXY_CONFIG };
+  }
+}
 
 export interface VpnClientRecord {
   clientId: string;
@@ -142,7 +194,37 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
   const [defaultExpiryDays, setDefaultExpiryDays] = useState<number>(30);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
 
+  // Pre-loaded VLess • Websocket SSL/TLS • Proxy -> Target server preset
+  const [proxyPreset, setProxyPreset] = useState<VlessWsProxyConfig>(() =>
+    loadPanelProxyPreset()
+  );
+  const updateProxyPresetField = (
+    field: keyof VlessWsProxyConfig,
+    value: string
+  ) => {
+    setProxyPreset((prev) => {
+      const next = { ...prev, [field]: value };
+      try {
+        window.localStorage.setItem(PANEL_PROXY_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+  const resetProxyPreset = () => {
+    const fresh = { ...DEFAULT_VLESS_WS_PROXY_CONFIG };
+    setProxyPreset(fresh);
+    try {
+      window.localStorage.setItem(PANEL_PROXY_STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore storage errors
+    }
+    onShowToast('Serveur VLess • WS Proxy réinitialisé aux valeurs par défaut.');
+  };
+
   // Client provisioning form state
+  const [clientModeInput, setClientModeInput] = useState<PanelTransportMode>('vless-ws-proxy');
   const [clientIdInput, setClientIdInput] = useState<string>('');
   const [clientNameInput, setClientNameInput] = useState<string>('');
   const [quotaGbInput, setQuotaGbInput] = useState<string>('5');
@@ -170,6 +252,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
   // Edit modal state
   const [editingClient, setEditingClient] = useState<VpnClientRecord | null>(null);
+  const [editMode, setEditMode] = useState<PanelTransportMode>('vless');
   const [editName, setEditName] = useState<string>('');
   const [editQuotaGb, setEditQuotaGb] = useState<string>('5');
   const [editQuotaUnit, setEditQuotaUnit] = useState<QuotaUnit>('Go');
@@ -403,10 +486,13 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
     const cleanId = clientIdInput.trim().toUpperCase();
     const cleanName = clientNameInput.trim();
-    const rawHostCandidate = (clientHostInput || defaultHost).trim();
-    const cleanHost = rawHostCandidate.toLowerCase().startsWith('vless://')
-      ? extractHostFromVless(rawHostCandidate) || defaultHost.trim()
-      : rawHostCandidate;
+    const rawHostCandidate = (
+      clientModeInput === 'vless-ws-proxy'
+        ? hostTouchedManually
+          ? clientHostInput
+          : proxyPreset.headerHost
+        : clientHostInput || defaultHost
+    ).trim();
     const quotaNum = parseFloat(quotaGbInput.trim().replace(',', '.'));
 
     if (!isValidAppId(cleanId)) {
@@ -426,12 +512,33 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       setFormError('Le forfait doit être compris entre 1 MB et 100 000 Go.');
       return;
     }
-    if (!cleanHost || cleanHost.length > 255 || isPlaceholderHost(cleanHost)) {
-      setFormError('Saisissez votre vrai Host WebSocket/CDN (ou utilisez le SNI si votre serveur l’accepte). Un Host vide ou fictif empêche Internet de passer dans l’APK.');
-      return;
+    let cleanHost = '';
+    let compiledVless = '';
+
+    if (clientModeInput === 'vless-ws-proxy') {
+      const proxyErr = validateVlessWsProxyConfig(proxyPreset);
+      if (proxyErr) {
+        setFormError(`Serveur VLess • WS Proxy invalide : ${proxyErr}`);
+        return;
+      }
+      const overrideHeaderHost = hostTouchedManually ? rawHostCandidate : '';
+      const effectivePreset: VlessWsProxyConfig = {
+        ...proxyPreset,
+        headerHost: overrideHeaderHost || proxyPreset.headerHost,
+      };
+      cleanHost = effectivePreset.headerHost.trim() || effectivePreset.sni.trim() || effectivePreset.targetServer.trim();
+      compiledVless = buildVlessProxyUri(effectivePreset, cleanName);
+    } else {
+      cleanHost = rawHostCandidate.toLowerCase().startsWith('vless://')
+        ? extractHostFromVless(rawHostCandidate) || defaultHost.trim()
+        : rawHostCandidate;
+      if (!cleanHost || cleanHost.length > 255 || isPlaceholderHost(cleanHost)) {
+        setFormError('Saisissez votre vrai Host WebSocket/CDN (ou utilisez le SNI si votre serveur l’accepte). Un Host vide ou fictif empêche Internet de passer dans l’APK.');
+        return;
+      }
+      compiledVless = buildVlessWithHost(vlessTemplate, cleanHost);
     }
 
-    const compiledVless = buildVlessWithHost(vlessTemplate, cleanHost);
     const expireDate = addDaysIso(expireDaysInput || defaultExpiryDays);
     const sentQuotaLabel = formatQuotaDisplay(quotaBytes, quotaGb).full;
 
@@ -545,7 +652,9 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
   const openEditModal = (client: VpnClientRecord) => {
     const currentBytes =
       client.quotaBytes > 0 ? client.quotaBytes : Math.round((client.quotaGb || 0) * BYTES_PER_GB);
+    const isProxyClient = isVlessProxyUri(client.vlessConfig);
     setEditingClient(client);
+    setEditMode(isProxyClient ? 'vless-ws-proxy' : 'vless');
     setEditName(client.clientName);
     if (currentBytes > 0 && currentBytes < BYTES_PER_GB) {
       setEditQuotaUnit('MB');
@@ -566,14 +675,40 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
     const cleanName = editName.trim();
     const rawEditHost = editHost.trim();
-    const cleanHost = rawEditHost.toLowerCase().startsWith('vless://')
-      ? extractHostFromVless(rawEditHost) || editingClient.host
-      : rawEditHost;
     const quotaNum = parseFloat(editQuotaGb.trim().replace(',', '.'));
 
-    if (cleanName.length < 2 || isNaN(quotaNum) || quotaNum <= 0 || !cleanHost || !editExpireDate) {
+    if (cleanName.length < 2 || isNaN(quotaNum) || quotaNum <= 0 || !editExpireDate) {
       onShowToast('Veuillez vérifier les champs de modification.');
       return;
+    }
+
+    let cleanHost = '';
+    let compiledVless = '';
+    if (editMode === 'vless-ws-proxy') {
+      const proxyErr = validateVlessWsProxyConfig(proxyPreset);
+      if (proxyErr) {
+        onShowToast(`Serveur VLess • WS Proxy invalide : ${proxyErr}`);
+        return;
+      }
+      const baseProxy = parseVlessProxyUri(editingClient.vlessConfig) || proxyPreset;
+      const effectiveHost = rawEditHost || baseProxy.headerHost || proxyPreset.headerHost;
+      cleanHost = effectiveHost;
+      compiledVless = buildVlessProxyUri(
+        {
+          ...proxyPreset,
+          headerHost: effectiveHost,
+        },
+        cleanName
+      );
+    } else {
+      cleanHost = rawEditHost.toLowerCase().startsWith('vless://')
+        ? extractHostFromVless(rawEditHost) || editingClient.host
+        : rawEditHost;
+      if (!cleanHost) {
+        onShowToast('Veuillez indiquer le Host.');
+        return;
+      }
+      compiledVless = buildVlessWithHost(vlessTemplate, cleanHost);
     }
 
     const { quotaBytes, quotaGb } = computeQuotaValues(quotaNum, editQuotaUnit);
@@ -588,7 +723,6 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
       const nextUsageKey = editResetUsage
         ? `uk_${editingClient.clientId.replace(/[^A-Z0-9]/g, '')}_${Date.now().toString(36)}`
         : editingClient.usageKey;
-      const compiledVless = buildVlessWithHost(vlessTemplate, cleanHost);
 
       await updateDoc(doc(db, 'vpn_clients', editingClient.clientId), {
         clientName: cleanName,
@@ -925,6 +1059,52 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               </div>
             )}
 
+            {/* Sélecteur du mode poussé vers l'APK */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Protocole à activer dans l’APK
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClientModeInput('vless-ws-proxy');
+                    if (!hostTouchedManually) {
+                      setClientHostInput(proxyPreset.headerHost);
+                    }
+                  }}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
+                    clientModeInput === 'vless-ws-proxy'
+                      ? 'bg-orange-500 border-orange-500 text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/40'
+                  }`}
+                >
+                  VLess • WS Proxy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClientModeInput('vless');
+                    if (!hostTouchedManually) {
+                      setClientHostInput(defaultHost);
+                    }
+                  }}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
+                    clientModeInput === 'vless'
+                      ? 'bg-orange-500 border-orange-500 text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/40'
+                  }`}
+                >
+                  VLESS / VMess
+                </button>
+              </div>
+              {clientModeInput === 'vless-ws-proxy' && (
+                <p className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  Serveur pré-chargé : {proxyPreset.proxy} → {proxyPreset.targetServer} (poussé automatiquement sans saisie dans l’APK).
+                </p>
+              )}
+            </div>
+
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1031,17 +1211,24 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Host injecté (`host=...`)
+                  {clientModeInput === 'vless-ws-proxy'
+                    ? 'Header Host (pré-rempli)'
+                    : 'Host injecté (`host=...`)'}
                 </label>
                 <input
                   type="text"
-                  required
-                  value={clientHostInput}
+                  required={clientModeInput === 'vless'}
+                  value={
+                    clientModeInput === 'vless-ws-proxy' && !hostTouchedManually
+                      ? proxyPreset.headerHost
+                      : clientHostInput
+                  }
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val.trim().toLowerCase().startsWith('vless://')) {
                       const extracted = extractHostFromVless(val);
                       setVlessTemplate(val.trim());
+                      setClientModeInput('vless');
                       if (extracted) {
                         setDefaultHost(extracted);
                         setClientHostInput(extracted);
@@ -1052,7 +1239,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     setHostTouchedManually(true);
                     setClientHostInput(val);
                   }}
-                  placeholder={`Ex: ${DEFAULT_HOST_PLACEHOLDER}`}
+                  placeholder={
+                    clientModeInput === 'vless-ws-proxy'
+                      ? proxyPreset.headerHost
+                      : `Ex: ${DEFAULT_HOST_PLACEHOLDER}`
+                  }
                   className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
                 />
               </div>
@@ -1241,6 +1432,110 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               <span>{savingSettings ? 'Sauvegarde...' : 'Enregistrer le Host & VLESS sur le VPS'}</span>
             </button>
           </form>
+
+          {/* Card 3: Pre-loaded VLess • Websocket SSL/TLS • Proxy -> Target Preset */}
+          <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 shadow-sm space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center gap-2 min-w-0">
+                <Server size={18} className="text-emerald-500 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    Serveur VLess • WS Proxy (Pré-chargé)
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {MODE_VLESS_WS_PROXY}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={resetProxyPreset}
+                className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap shrink-0"
+              >
+                Réinitialiser
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  target server
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.targetServer}
+                  onChange={(e) => updateProxyPresetField('targetServer', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  proxy
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.proxy}
+                  onChange={(e) => updateProxyPresetField('proxy', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  uuid
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.uuid}
+                  onChange={(e) => updateProxyPresetField('uuid', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  path
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.path}
+                  onChange={(e) => updateProxyPresetField('path', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  SNI
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.sni}
+                  onChange={(e) => updateProxyPresetField('sni', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  header host
+                </label>
+                <input
+                  type="text"
+                  value={proxyPreset.headerHost}
+                  onChange={(e) => updateProxyPresetField('headerHost', e.target.value)}
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                  payload
+                </label>
+                <textarea
+                  rows={2}
+                  value={proxyPreset.payload}
+                  onChange={(e) => updateProxyPresetField('payload', e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[10.5px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none resize-y"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* RIGHT COLUMN: Live Clients Console */}
@@ -1414,11 +1709,30 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                             >
                               {isSuspended ? 'Suspendu' : isExhausted ? 'Épuisé' : 'Actif'}
                             </span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                isVlessProxyUri(client.vlessConfig)
+                                  ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                                  : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {isVlessProxyUri(client.vlessConfig) ? 'VLess • WS Proxy' : 'VLESS'}
+                            </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             <span>Host: <strong className="text-slate-700 dark:text-slate-200">{client.host}</strong></span>
                             {(() => {
+                              const parsedProxy = parseVlessProxyUri(client.vlessConfig);
+                              if (parsedProxy) {
+                                return (
+                                  <>
+                                    <span>Proxy: <strong className="text-slate-700 dark:text-slate-200">{parsedProxy.proxy}</strong></span>
+                                    <span>Target: <strong className="text-slate-700 dark:text-slate-200">{parsedProxy.targetServer}</strong></span>
+                                    <span>SNI: <strong className="text-slate-700 dark:text-slate-200">{parsedProxy.sni}</strong></span>
+                                  </>
+                                );
+                              }
                               const parsedClient = parseVlessUri(client.vlessConfig);
                               if (!parsedClient) return null;
                               return (
@@ -1671,6 +1985,36 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
             </div>
 
             <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Protocole
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditMode('vless-ws-proxy')}
+                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold transition-colors ${
+                      editMode === 'vless-ws-proxy'
+                        ? 'bg-orange-500 border-orange-500 text-white'
+                        : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    VLess • WS Proxy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditMode('vless')}
+                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold transition-colors ${
+                      editMode === 'vless'
+                        ? 'bg-orange-500 border-orange-500 text-white'
+                        : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    VLESS / VMess
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nom du client

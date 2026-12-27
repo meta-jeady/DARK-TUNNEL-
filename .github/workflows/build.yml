@@ -1,4 +1,4 @@
-name: Build KČØ4P VPN APK
+name: Build XB TUNNEL APK
 
 on:
   push:
@@ -162,10 +162,10 @@ jobs:
           PY
           fi
 
-      - name: Force App Name to Orange VPN
+      - name: Force App Name to XB TUNNEL
         run: |
-          sed -i 's/android:label="[^"]*"/android:label="Orange VPN"/g' android/app/src/main/AndroidManifest.xml
-          echo "Nom de l'application forcé à : Orange VPN"
+          sed -i 's/android:label="[^"]*"/android:label="XB TUNNEL"/g' android/app/src/main/AndroidManifest.xml
+          echo "Nom de l'application forcé à : XB TUNNEL"
           grep -E "android:label|android:icon|android:roundIcon" android/app/src/main/AndroidManifest.xml
 
       - name: Generate and verify launcher icons
@@ -206,7 +206,7 @@ jobs:
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           tag_name: v${{ github.run_number }}
-          name: Orange VPN v${{ github.run_number }}
+          name: XB TUNNEL v${{ github.run_number }}
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

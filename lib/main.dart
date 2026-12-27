@@ -73,7 +73,7 @@ Future<void> _initNotifications() async {
               _pendingNotifTitle = parts[0];
               _pendingNotifBody = parts.length > 1 ? parts.sublist(1).join('|||') : '';
             } else if (payload != null && payload.isNotEmpty) {
-              _pendingNotifTitle = "Orange VPN";
+              _pendingNotifTitle = "XB TUNNEL";
               _pendingNotifBody = payload;
             }
 
@@ -91,8 +91,8 @@ Future<void> _initNotifications() async {
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
         'orange_vpn_channel',
-        'Orange VPN',
-        description: 'Notifications Orange VPN (expiration, quota, broadcast)',
+        'XB TUNNEL',
+        description: 'Notifications XB TUNNEL (expiration, quota, broadcast)',
         importance: Importance.max,
         playSound: true,
         enableVibration: true,
@@ -104,7 +104,7 @@ Future<void> _initNotifications() async {
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
         'orange_vpn_live_speed',
-        'Débit Orange VPN en temps réel',
+        'Débit XB TUNNEL en temps réel',
         description: 'Affiche le débit Download/Upload en direct avec icône bouclier',
         importance: Importance.low,
         playSound: false,
@@ -120,7 +120,7 @@ Future<void> _initNotifications() async {
       } catch (_) {}
     });
   } catch (e) {
-    debugPrint('Orange VPN: notification init skipped safely: $e');
+    debugPrint('XB TUNNEL: notification init skipped safely: $e');
   }
 }
 
@@ -128,7 +128,7 @@ Future<void> _initNotifications() async {
 void _showPendingNotificationDialog() {
   if (_pendingNotifTitle == null && _pendingNotifBody == null) return;
 
-  final title = _pendingNotifTitle ?? "Orange VPN";
+  final title = _pendingNotifTitle ?? "XB TUNNEL";
   final body = _pendingNotifBody ?? "";
   _pendingNotifTitle = null;
   _pendingNotifBody = null;
@@ -322,7 +322,7 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
 
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Orange VPN',
+      title: 'XB TUNNEL',
       debugShowCheckedModeBanner: false,
       theme: _themeMode == 1 ? blueTheme : whiteTheme,
       themeMode: ThemeMode.light,
@@ -378,7 +378,7 @@ class OrangeShield extends StatelessWidget {
         boxShadow: isGlowing
             ? [
                 BoxShadow(
-                  color: const Color(0xFFFF7900).withOpacity(0.32),
+                  color: const Color(0xFF38BDF8).withOpacity(0.36),
                   blurRadius: size * 0.42,
                   spreadRadius: 1.5,
                   offset: Offset(0, size * 0.08),
@@ -386,17 +386,15 @@ class OrangeShield extends StatelessWidget {
               ]
             : null,
       ),
-      child: ClipOval(
-        child: Image.asset(
-          'assets/logo_round.png',
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (_, __, ___) => CustomPaint(
-            size: Size(size, size),
-            painter: _OrangeShieldPainter(),
-          ),
+      child: Image.asset(
+        'assets/logo_round.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (_, __, ___) => CustomPaint(
+          size: Size(size, size),
+          painter: _OrangeShieldPainter(),
         ),
       ),
     );
@@ -420,7 +418,7 @@ class _OrangeShieldPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFFFA23A), Color(0xFFFF7900), Color(0xFFE65100)],
+        colors: [Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFF0284C7)],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.fill;
 
@@ -430,7 +428,7 @@ class _OrangeShieldPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFD180), Color(0xFFFF7900)],
+        colors: [Color(0xFFBAE6FD), Color(0xFF0EA5E9)],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.065;
@@ -511,15 +509,6 @@ class _HomeScreenState extends State<HomeScreen>
   ];
 
   bool get _isVlessWsProxyMode => modeSelectionne == kModeVlessWsProxy;
-
-  // Contrôleurs du mode "VLess • Websocket SSL/TLS • Proxy -> Target"
-  final TextEditingController _vwpTargetCtrl = TextEditingController();
-  final TextEditingController _vwpUuidCtrl = TextEditingController();
-  final TextEditingController _vwpPathCtrl = TextEditingController();
-  final TextEditingController _vwpSniCtrl = TextEditingController();
-  final TextEditingController _vwpHeaderHostCtrl = TextEditingController();
-  final TextEditingController _vwpProxyCtrl = TextEditingController();
-  final TextEditingController _vwpPayloadCtrl = TextEditingController();
 
   final TextEditingController hostCtrl = TextEditingController();
   final TextEditingController configCtrl = TextEditingController();
@@ -685,7 +674,7 @@ class _HomeScreenState extends State<HomeScreen>
             }
 
             if (statut != "CONNECTÉ") {
-              addLog("→ Tunnel Orange VPN établi avec succès");
+              addLog("→ Tunnel XB TUNNEL établi avec succès");
               statut = "CONNECTÉ";
               estConnecte = true;
               enCours = false;
@@ -694,7 +683,7 @@ class _HomeScreenState extends State<HomeScreen>
               _electricController.repeat();
               _rotateController.stop();
               _updateLiveSpeedNotification();
-              showSnack("Connexion Orange VPN réussie avec succès", greenDark);
+              showSnack("Connexion XB TUNNEL réussie avec succès", greenDark);
               if (_isVlessWsProxyMode &&
                   VlessWsProxyService.instance.isRunning) {
                 VlessWsProxyService.instance.startHttpPing(onLog: addLog);
@@ -780,13 +769,6 @@ class _HomeScreenState extends State<HomeScreen>
     _rotateController.dispose();
     _electricController.dispose();
     _pageController.dispose();
-    _vwpTargetCtrl.dispose();
-    _vwpUuidCtrl.dispose();
-    _vwpPathCtrl.dispose();
-    _vwpSniCtrl.dispose();
-    _vwpHeaderHostCtrl.dispose();
-    _vwpProxyCtrl.dispose();
-    _vwpPayloadCtrl.dispose();
     hostCtrl.dispose();
     configCtrl.dispose();
     super.dispose();
@@ -865,7 +847,7 @@ class _HomeScreenState extends State<HomeScreen>
               const OrangeShield(size: 56, isGlowing: true),
               const SizedBox(height: 16),
               Text(
-                "Bienvenue sur Orange VPN",
+                "Bienvenue sur XB TUNNEL",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 20,
@@ -899,7 +881,7 @@ class _HomeScreenState extends State<HomeScreen>
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            "Configuration automatique VLESS, VMess & Orange AES",
+                            "Configuration automatique sécurisée",
                             style: TextStyle(fontSize: 12, color: text2, height: 1.35),
                           ),
                         ),
@@ -1029,7 +1011,7 @@ class _HomeScreenState extends State<HomeScreen>
       remaining = formatBytes(left);
     }
 
-    final title = "Orange VPN • Consommation";
+    final title = "XB TUNNEL • Consommation";
     final body =
         "Cher $displayName, vous venez de consommer 200 Mo de votre forfait ! Il vous reste $remaining. Veuillez souscrire à nouveau après l'expiration.";
 
@@ -1076,8 +1058,8 @@ class _HomeScreenState extends State<HomeScreen>
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'orange_vpn_channel',
-      'Orange VPN',
-      channelDescription: 'Notifications Orange VPN (expiration, quota, broadcast)',
+      'XB TUNNEL',
+      channelDescription: 'Notifications XB TUNNEL (expiration, quota, broadcast)',
       importance: Importance.max,
       priority: Priority.max,
       showWhen: true,
@@ -1093,7 +1075,7 @@ class _HomeScreenState extends State<HomeScreen>
       styleInformation: BigTextStyleInformation(
         finalBody,
         contentTitle: title,
-        summaryText: 'Orange VPN • Touchez pour lire',
+        summaryText: 'XB TUNNEL • Touchez pour lire',
       ),
     );
 
@@ -1130,7 +1112,7 @@ class _HomeScreenState extends State<HomeScreen>
       final speedLine = "↓ $downStr  •  ↑ $upStr";
       final androidDetails = AndroidNotificationDetails(
         'orange_vpn_live_speed',
-        'Débit Orange VPN en temps réel',
+        'Débit XB TUNNEL en temps réel',
         channelDescription: 'Affiche le débit Download/Upload en direct avec icône bouclier',
         importance: Importance.low,
         priority: Priority.low,
@@ -1144,14 +1126,14 @@ class _HomeScreenState extends State<HomeScreen>
         category: AndroidNotificationCategory.service,
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(
-          "$speedLine\nSession : $connectionTime  •  Total : $totalStr  •  Mode VLESS / VMess",
-          contentTitle: "Orange VPN • Protégé ($connectionTime)",
+          "$speedLine\nSession : $connectionTime  •  Total : $totalStr",
+          contentTitle: "XB TUNNEL • Protégé ($connectionTime)",
           summaryText: "↓ $downStr  ↑ $upStr",
         ),
       );
       await flutterLocalNotificationsPlugin.show(
         100,
-        'Orange VPN • Protégé ($connectionTime)',
+        'XB TUNNEL • Protégé ($connectionTime)',
         speedLine,
         NotificationDetails(android: androidDetails),
       );
@@ -1182,7 +1164,7 @@ class _HomeScreenState extends State<HomeScreen>
       final id = map['id']?.toString() ?? "";
       if (id.isEmpty || id == lastBroadcastId) return;
 
-      final title = map['title']?.toString() ?? "Orange VPN • Info";
+      final title = map['title']?.toString() ?? "XB TUNNEL • Info";
       final message = map['message']?.toString() ?? "";
       final actionUrl = map['actionUrl']?.toString();
 
@@ -1193,7 +1175,7 @@ class _HomeScreenState extends State<HomeScreen>
       await _showSystemNotification(
         id: 100 + (id.hashCode % 900),
         title: title,
-        body: message.isNotEmpty ? message : "Nouveau message de diffusion Orange VPN",
+        body: message.isNotEmpty ? message : "Nouveau message de diffusion XB TUNNEL",
         payload: actionUrl,
       );
 
@@ -1407,11 +1389,14 @@ class _HomeScreenState extends State<HomeScreen>
       final displayProfileName = clientName.isNotEmpty
           ? clientName
           : "Orange VPS Profil";
+      final isProxyConfig = VlessWsProxyConfig.isProxyUri(vlessConfig);
+      final targetMode = isProxyConfig ? kModeVlessWsProxy : "VLESS / VMess";
+      await p.setString('selectedMode', targetMode);
 
       if (locked) {
         await saveLockedConfig(
           name: displayProfileName,
-          mode: "VLESS / VMess",
+          mode: targetMode,
           host: host,
           config: vlessConfig,
           expireDate: expireDateStr,
@@ -1427,7 +1412,7 @@ class _HomeScreenState extends State<HomeScreen>
             lockedHost = host;
             lockedConfig = vlessConfig;
             lockedExpireDate = parsedExpire;
-            modeSelectionne = "VLESS / VMess";
+            modeSelectionne = targetMode;
             hostCtrl.text = "*******";
             configCtrl.text = "******** Configuration Sécurisée ********";
             detectedHost = "Chiffré & Verrouillé";
@@ -1438,13 +1423,26 @@ class _HomeScreenState extends State<HomeScreen>
           });
         }
       } else {
-        final vlessInfo = _parseVlessDetails(vlessConfig);
-        final resolvedServer = vlessInfo != null
-            ? "${vlessInfo['server']}:${vlessInfo['port']}"
-            : "Serveur VPS";
-        final resolvedPath = vlessInfo?['path'] ?? "/";
-        final resolvedHost =
-            host.isNotEmpty ? host : (vlessInfo?['host'] ?? "");
+        String resolvedServer = "Serveur VPS";
+        String resolvedPath = "/";
+        String resolvedHost = host;
+        if (isProxyConfig) {
+          final proxyInfo = VlessWsProxyConfig.fromUri(vlessConfig);
+          if (proxyInfo != null) {
+            resolvedServer =
+                "${proxyInfo.proxy.trim()} → ${proxyInfo.targetServer.trim()}";
+            resolvedPath = proxyInfo.normalizedPath;
+            resolvedHost =
+                host.isNotEmpty ? host : proxyInfo.effectiveHeaderHost;
+          }
+        } else {
+          final vlessInfo = _parseVlessDetails(vlessConfig);
+          resolvedServer = vlessInfo != null
+              ? "${vlessInfo['server']}:${vlessInfo['port']}"
+              : "Serveur VPS";
+          resolvedPath = vlessInfo?['path'] ?? "/";
+          resolvedHost = host.isNotEmpty ? host : (vlessInfo?['host'] ?? "");
+        }
         await _persistNormalConfig(
           raw: vlessConfig,
           host: resolvedHost,
@@ -1458,7 +1456,7 @@ class _HomeScreenState extends State<HomeScreen>
             hasConfig = true;
             profileName = displayProfileName;
             lockedExpireDate = parsedExpire;
-            modeSelectionne = "VLESS / VMess";
+            modeSelectionne = targetMode;
             hostCtrl.text = resolvedHost;
             configCtrl.text = vlessConfig;
             detectedHost = resolvedHost;
@@ -1478,7 +1476,7 @@ class _HomeScreenState extends State<HomeScreen>
         final quotaText = quotaBytes > 0 ? formatBytes(quotaBytes) : "Illimité";
         await _showSystemNotification(
           id: 777,
-          title: "Orange VPN • Configuration Reçue",
+          title: "XB TUNNEL • Configuration Reçue",
           body:
               "Bonjour $displayProfileName, votre forfait ($quotaText) a été activé automatiquement depuis le Panel VPS.",
         );
@@ -1731,9 +1729,9 @@ class _HomeScreenState extends State<HomeScreen>
     final savedName = (p.getString('userName') ?? "").trim();
     final displayName = savedName.isEmpty ? "Utilisateur" : savedName;
 
-    final title = "Orange VPN • Expiration";
+    final title = "XB TUNNEL • Expiration";
     final body =
-        "Cher $displayName, votre forfait Orange VPN expire le $dateStr (dans $daysLeft jour${daysLeft > 1 ? 's' : ''}). Pensez à renouveler votre abonnement.";
+        "Cher $displayName, votre forfait XB TUNNEL expire le $dateStr (dans $daysLeft jour${daysLeft > 1 ? 's' : ''}). Pensez à renouveler votre abonnement.";
     return {"title": title, "body": body};
   }
 
@@ -1777,8 +1775,8 @@ class _HomeScreenState extends State<HomeScreen>
     // IDs 60 à 64 — matchDateTimeComponents.time = répétition chaque jour
     final androidDetails = AndroidNotificationDetails(
       'orange_vpn_channel',
-      'Orange VPN',
-      channelDescription: 'Notifications Orange VPN (expiration, quota, broadcast)',
+      'XB TUNNEL',
+      channelDescription: 'Notifications XB TUNNEL (expiration, quota, broadcast)',
       importance: Importance.max,
       priority: Priority.max,
       icon: 'ic_stat_shield',
@@ -1789,7 +1787,7 @@ class _HomeScreenState extends State<HomeScreen>
       styleInformation: BigTextStyleInformation(
         body,
         contentTitle: title,
-        summaryText: 'Orange VPN • Touchez pour lire',
+        summaryText: 'XB TUNNEL • Touchez pour lire',
       ),
     );
     final details = NotificationDetails(android: androidDetails);
@@ -1854,7 +1852,7 @@ class _HomeScreenState extends State<HomeScreen>
         remainingInfo = " Il vous reste ${formatBytes(left)}.";
       }
 
-      final title = "Orange VPN • Consommation";
+      final title = "XB TUNNEL • Consommation";
       final body =
           "Cher $displayName, vous venez de consommer $consumedMb Mo de données.$remainingInfo";
 
@@ -1929,7 +1927,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  "Bienvenue sur Orange VPN",
+                  "Bienvenue sur XB TUNNEL",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,
@@ -2118,7 +2116,7 @@ class _HomeScreenState extends State<HomeScreen>
     if (id == null || id.isEmpty) {
       id = _generateInstallationId();
       await p.setString('installationId', id);
-      addLog("Nouvel identifiant Orange VPN généré : $id");
+      addLog("Nouvel identifiant XB TUNNEL généré : $id");
     }
     if (mounted) {
       setState(() => installationId = id!);
@@ -2239,13 +2237,13 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> initCore() async {
-    addLog("Initialisation du noyau Xray...");
+    addLog("Initialisation du moteur sécurisé...");
     try {
       await v2ray.initializeV2Ray().timeout(const Duration(seconds: 10));
       final v = await v2ray.getCoreVersion();
-      addLog("Noyau Xray opérationnel (v$v)");
+      addLog("Moteur sécurisé opérationnel (v$v)");
     } catch (e) {
-      addLog("Initialisation noyau différée : $e");
+      addLog("Initialisation différée : $e");
     }
   }
 
@@ -2286,56 +2284,28 @@ class _HomeScreenState extends State<HomeScreen>
     await p.setString('selectedMode', m);
   }
 
-  VlessWsProxyConfig _currentVlessWsProxyConfig() => VlessWsProxyConfig(
-        targetServer: _vwpTargetCtrl.text.trim(),
-        uuid: _vwpUuidCtrl.text.trim(),
-        path: _vwpPathCtrl.text.trim(),
-        sni: _vwpSniCtrl.text.trim(),
-        headerHost: _vwpHeaderHostCtrl.text.trim(),
-        proxy: _vwpProxyCtrl.text.trim(),
-        payload: _vwpPayloadCtrl.text,
-      );
-
-  Future<void> _saveVlessWsProxyFields() async {
-    await _currentVlessWsProxyConfig().saveToPrefs();
-  }
-
-  Future<void> _loadVlessWsProxyFields() async {
-    final saved = await VlessWsProxyConfig.loadFromPrefs();
-    final p = await SharedPreferences.getInstance();
-    final savedMode = p.getString('selectedMode');
-    if (!mounted) return;
-    setState(() {
-      _vwpTargetCtrl.text = saved.targetServer;
-      _vwpUuidCtrl.text = saved.uuid;
-      _vwpPathCtrl.text = saved.path;
-      _vwpSniCtrl.text = saved.sni;
-      _vwpHeaderHostCtrl.text = saved.headerHost;
-      _vwpProxyCtrl.text = saved.proxy;
-      _vwpPayloadCtrl.text = saved.payload;
-      if (savedMode != null && modes.contains(savedMode) && !isLocked) {
-        modeSelectionne = savedMode;
-      }
-    });
-  }
-
   Future<void> loadSavedConfig() async {
     try {
-      await _loadVlessWsProxyFields();
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
+      final savedMode = p.getString('selectedMode');
       if (p.getBool('isLocked') ?? false) {
         final expStr = p.getString('lockedExpireDate');
         final savedQuota = p.getInt('lockedQuotaBytes');
         final savedUsageKey = p.getString('lockedUsageKey');
+        final storedLockedConfig = p.getString('lockedConfig');
+        final resolvedMode = (storedLockedConfig != null &&
+                VlessWsProxyConfig.isProxyUri(storedLockedConfig))
+            ? kModeVlessWsProxy
+            : (p.getString('lockedMode') ?? "VLESS / VMess");
         setState(() {
           isLocked = true;
           hasConfig = true;
           lockedName = p.getString('lockedName');
           profileName = lockedName ?? "Configuration Orange";
-          modeSelectionne = p.getString('lockedMode') ?? "VLESS / VMess";
+          modeSelectionne = resolvedMode;
           lockedHost = p.getString('lockedHost');
-          lockedConfig = p.getString('lockedConfig');
+          lockedConfig = storedLockedConfig;
           lockedExpireDate = expStr != null ? DateTime.tryParse(expStr) : null;
           hostCtrl.text = "*******";
           configCtrl.text = "******** Configuration Sécurisée ********";
@@ -2359,15 +2329,25 @@ class _HomeScreenState extends State<HomeScreen>
       final pth = p.getString('savedPath');
 
       if (raw != null && raw.isNotEmpty && mounted) {
+        final isProxy = VlessWsProxyConfig.isProxyUri(raw);
         setState(() {
           isLocked = false;
           hasConfig = true;
+          modeSelectionne = isProxy
+              ? kModeVlessWsProxy
+              : (savedMode != null && modes.contains(savedMode)
+                  ? savedMode
+                  : "VLESS / VMess");
           configCtrl.text = raw;
           hostCtrl.text = host ?? "";
-          profileName = pName ?? "Profil VLESS";
+          profileName = pName ?? "Profil XB TUNNEL";
           detectedHost = host ?? "";
           detectedPath = pth ?? "/";
           detectedServer = srv ?? "";
+        });
+      } else if (savedMode != null && modes.contains(savedMode) && mounted) {
+        setState(() {
+          modeSelectionne = savedMode;
         });
       }
     } catch (e) {
@@ -2417,20 +2397,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   String get notificationName {
-    switch (modeSelectionne) {
-      case kModeVlessWsProxy:
-        return "Orange VPN VLess WS Proxy";
-      case "UDP":
-        return "Orange VPN UDP";
-      case "SlowDNS":
-        return "Orange VPN SlowDNS";
-      case "SSH":
-        return "Orange VPN SSH";
-      case "Trojan":
-        return "Orange VPN Trojan";
-      default:
-        return "Orange VPN VLESS";
-    }
+    return "XB TUNNEL";
   }
 
   /// Normalise n'importe quel UUID / ID VLESS
@@ -2679,7 +2646,7 @@ class _HomeScreenState extends State<HomeScreen>
         return null;
       }
 
-      addLog("Génération de la configuration Xray...");
+      addLog("Génération de la configuration sécurisée...");
       final vlessDetails =
           lowerRaw.startsWith("vless://") ? _parseVlessDetails(trimmedRaw) : null;
 
@@ -2690,7 +2657,7 @@ class _HomeScreenState extends State<HomeScreen>
         json = jsonDecode(full);
       } catch (parseErr) {
         if (vlessDetails != null) {
-          addLog("Parseur VLESS avancé activé (SNI/Path/Tag)");
+          addLog("Analyse avancée activée");
           json = _buildFallbackVlessJson(vlessDetails, host);
         } else {
           rethrow;
@@ -2899,7 +2866,7 @@ class _HomeScreenState extends State<HomeScreen>
   /// Bascule la connexion VPN
   Future<void> toggle() async {
     if (estConnecte || enCours) {
-      addLog("Arrêt du tunnel Orange VPN...");
+      addLog("Arrêt du tunnel XB TUNNEL...");
       await _pushConsumedBytesToPanel(force: true);
       try {
         await VlessWsProxyService.instance.stop();
@@ -2934,15 +2901,62 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
 
-    // Mode dédié : "VLess • Websocket SSL/TLS • Proxy -> Target"
-    if (_isVlessWsProxyMode) {
-      final proxyCfg = _currentVlessWsProxyConfig();
-      await proxyCfg.saveToPrefs();
+    final raw = isLocked ? (lockedConfig ?? "") : configCtrl.text.trim();
+    final host = isLocked ? (lockedHost ?? "") : hostCtrl.text.trim();
+
+    if (lockedExpireDate != null &&
+        DateTime.now().isAfter(lockedExpireDate!)) {
+      addLog("Configuration expirée");
+      setState(() => statut = "EXPIRÉ");
+      showSnack(
+        "🚨 Configuration expirée. Veuillez faire appel aux DEV : 687960259",
+        red,
+      );
+      return;
+    }
+
+    // Vérification du quota de données
+    if (isQuotaExhausted) {
+      addLog("Quota de données épuisé pour ce profil");
+      setState(() => statut = "QUOTA ÉPUISÉ");
+      showSnack(
+        "🚨 Quota de données épuisé (${formatBytes(consumedBytes)} / ${formatBytes(dataQuotaBytes!)}). "
+        "Ce lien Orange ne peut plus être utilisé sur cet appareil.",
+        red,
+      );
+      return;
+    }
+
+    // Mode dédié activé depuis le Panel VPS : "VLess • Websocket SSL/TLS • Proxy -> Target"
+    final isProxyUri = VlessWsProxyConfig.isProxyUri(raw);
+    if (_isVlessWsProxyMode || isProxyUri) {
+      if (raw.isEmpty) {
+        addLog("Profil non activé — en attente du Panel VPS");
+        showSnack(
+          "Veuillez envoyer votre ID à l'administrateur pour activer votre accès.",
+          orangeAccent,
+        );
+        return;
+      }
+      final proxyCfg = VlessWsProxyConfig.fromUri(raw);
+      if (proxyCfg == null) {
+        addLog("Configuration manquante ou non poussée");
+        showSnack(
+          "Activez cet ID depuis le Panel VPS pour vous connecter.",
+          orangeAccent,
+        );
+        return;
+      }
       final err = proxyCfg.validate();
       if (err != null) {
         addLog("Erreur: $err");
         showSnack(err, red);
         return;
+      }
+
+      if (modeSelectionne != kModeVlessWsProxy) {
+        setState(() => modeSelectionne = kModeVlessWsProxy);
+        unawaited(_saveSelectedMode(kModeVlessWsProxy));
       }
 
       setState(() {
@@ -3005,34 +3019,8 @@ class _HomeScreenState extends State<HomeScreen>
           statut = "ÉCHEC DE CONNEXION";
         });
         _rotateController.stop();
-        showSnack("Échec connexion Proxy -> Target", red);
+        showSnack("Échec de connexion au serveur", red);
       }
-      return;
-    }
-
-    final raw = isLocked ? (lockedConfig ?? "") : configCtrl.text.trim();
-    final host = isLocked ? (lockedHost ?? "") : hostCtrl.text.trim();
-
-    if (lockedExpireDate != null &&
-        DateTime.now().isAfter(lockedExpireDate!)) {
-      addLog("Configuration expirée");
-      setState(() => statut = "EXPIRÉ");
-      showSnack(
-        "🚨 Configuration expirée. Veuillez faire appel aux DEV : 687960259",
-        red,
-      );
-      return;
-    }
-
-    // Vérification du quota de données
-    if (isQuotaExhausted) {
-      addLog("Quota de données épuisé pour ce profil");
-      setState(() => statut = "QUOTA ÉPUISÉ");
-      showSnack(
-        "🚨 Quota de données épuisé (${formatBytes(consumedBytes)} / ${formatBytes(dataQuotaBytes!)}). "
-        "Ce lien Orange ne peut plus être utilisé sur cet appareil.",
-        red,
-      );
       return;
     }
 
@@ -3103,7 +3091,7 @@ class _HomeScreenState extends State<HomeScreen>
       statut = "CONNEXION...";
     });
     _rotateController.repeat();
-    addLog("Lancement Orange VPN - Protocole: $modeSelectionne");
+    addLog("Lancement XB TUNNEL...");
 
     try {
       final ok = await v2ray.requestPermission();
@@ -3202,7 +3190,7 @@ class _HomeScreenState extends State<HomeScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "Collez votre lien VLESS, VMess ou profil Orange AES-256. Host, Path et serveur sont configurés automatiquement.",
+              "Collez votre lien ou clé de configuration sécurisée. Tout est configuré automatiquement.",
               style: TextStyle(color: text2, fontSize: 12.5, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -3280,8 +3268,10 @@ class _HomeScreenState extends State<HomeScreen>
 
         final map = jsonDecode(content);
         final appName = map["app"]?.toString() ?? "";
-        if (appName != "Orange VPN" && appName != "XV2ray") {
-          showSnack("Lien incompatible avec Orange VPN", red);
+        if (appName != "Orange VPN" &&
+            appName != "XB TUNNEL" &&
+            appName != "XV2ray") {
+          showSnack("Lien incompatible avec XB TUNNEL", red);
           return;
         }
 
@@ -3451,13 +3441,13 @@ class _HomeScreenState extends State<HomeScreen>
       if (content.toLowerCase().startsWith("vless://")) {
         final parsed = _parseVlessDetails(content);
         if (parsed == null) {
-          showSnack("Lien VLESS invalide", red);
+          showSnack("Lien invalide", red);
           return;
         }
         final extractedHost = parsed['host'] ?? '';
         final extractedPath = parsed['path'] ?? '/';
         final serverAddr = "${parsed['server']}:${parsed['port']}";
-        final remark = parsed['name'] ?? "Orange VLESS Profil";
+        final remark = parsed['name'] ?? "Profil XB TUNNEL";
 
         await _persistNormalConfig(
           raw: content,
@@ -3479,8 +3469,8 @@ class _HomeScreenState extends State<HomeScreen>
           detectedServer = serverAddr;
         });
 
-        addLog("VLESS configuré : Host=*******, Path=*******");
-        showSnack("✅ Configuration VLESS appliquée avec succès !", green);
+        addLog("Configuration appliquée : Host=*******, Path=*******");
+        showSnack("✅ Configuration appliquée avec succès !", green);
         return;
       }
 
@@ -3498,7 +3488,7 @@ class _HomeScreenState extends State<HomeScreen>
         final extractedHost =
             map['host']?.toString() ?? map['sni']?.toString() ?? server;
         final extractedPath = map['path']?.toString() ?? "/";
-        final remark = map['ps']?.toString() ?? "Orange VMess Profil";
+        final remark = map['ps']?.toString() ?? "Profil XB TUNNEL";
         final serverAddr = "$server:$port";
 
         await _persistNormalConfig(
@@ -3521,8 +3511,8 @@ class _HomeScreenState extends State<HomeScreen>
           detectedServer = serverAddr;
         });
 
-        addLog("VMess configuré : Host=*******, Path=*******");
-        showSnack("✅ Configuration VMess appliquée avec succès !", green);
+        addLog("Configuration appliquée : Host=*******, Path=*******");
+        showSnack("✅ Configuration appliquée avec succès !", green);
         return;
       }
 
@@ -3536,7 +3526,7 @@ class _HomeScreenState extends State<HomeScreen>
         final serverAddr = "${uri.host}:${uri.port}";
         final remark = uri.fragment.isNotEmpty
             ? Uri.decodeComponent(uri.fragment)
-            : "Orange Trojan Profil";
+            : "Profil XB TUNNEL";
 
         await _persistNormalConfig(
           raw: content,
@@ -3558,8 +3548,8 @@ class _HomeScreenState extends State<HomeScreen>
           detectedServer = serverAddr;
         });
 
-        addLog("Trojan configuré : Host=$extractedHost");
-        showSnack("✅ Configuration Trojan appliquée !", green);
+        addLog("Configuration appliquée : Host=$extractedHost");
+        showSnack("✅ Configuration appliquée !", green);
         return;
       }
 
@@ -3568,8 +3558,8 @@ class _HomeScreenState extends State<HomeScreen>
         await _persistNormalConfig(
           raw: content,
           host: "",
-          name: "Profil JSON personnalisé",
-          server: "Xray JSON",
+          name: "Profil personnalisé",
+          server: "Serveur personnalisé",
           path: "Direct",
         );
         setState(() {
@@ -3577,16 +3567,16 @@ class _HomeScreenState extends State<HomeScreen>
           hasConfig = true;
           configCtrl.text = content;
           hostCtrl.text = "";
-          profileName = "Profil JSON personnalisé";
+          profileName = "Profil personnalisé";
           detectedHost = "Personnalisé";
           detectedPath = "Personnalisé";
-          detectedServer = "Xray Core";
+          detectedServer = "Serveur personnalisé";
         });
-        showSnack("✅ Profil JSON appliqué !", green);
+        showSnack("✅ Profil appliqué !", green);
         return;
       }
 
-      showSnack("Format non reconnu. Utilisez un lien vless:// ou orange://", red);
+      showSnack("Format de lien non reconnu.", red);
     } catch (e) {
       addLog("Erreur traitement configuration: $e");
       showSnack("Lien invalide ou corrompu", red);
@@ -3853,16 +3843,6 @@ class _HomeScreenState extends State<HomeScreen>
                       const SizedBox(height: 14),
                     ],
 
-                    // Sélecteur de modes (avec le nouveau mode Proxy -> Target)
-                    _buildModeAndSpeedBar(),
-
-                    if (_isVlessWsProxyMode) ...[
-                      const SizedBox(height: 14),
-                      _buildVlessWsProxyForm(),
-                    ],
-
-                    const SizedBox(height: 14),
-
                     // Flagship Vortex VPN Hero Card (Circular Vortex Button + Speed Strip)
                     _buildPowerButtonSection(),
 
@@ -3871,7 +3851,7 @@ class _HomeScreenState extends State<HomeScreen>
                     // Circular Quota & Consumption Card
                     _buildQuotaAndTrafficSection(),
 
-                    if (!hasConfig && !_isVlessWsProxyMode) ...[
+                    if (!hasConfig) ...[
                       const SizedBox(height: 14),
                       _buildAutoConfigSection(),
                     ],
@@ -4197,7 +4177,7 @@ class _HomeScreenState extends State<HomeScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Orange VPN",
+                "XB TUNNEL",
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: text,
@@ -4207,7 +4187,7 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               Text(
                 estConnecte
-                    ? "Protégé · Xray Core"
+                    ? "Protégé · Connexion chiffrée"
                     : enCours
                         ? "Connexion au serveur..."
                         : (_isPanelSuspended
@@ -4422,154 +4402,6 @@ class _HomeScreenState extends State<HomeScreen>
                 );
               }).toList(),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Formulaire dédié uniquement aux 7 champs du mode Proxy -> Target
-  Widget _buildVlessWsProxyForm() {
-    Widget field({
-      required String label,
-      required TextEditingController controller,
-      required String hint,
-      int maxLines = 1,
-      bool monospace = true,
-    }) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: text2,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 5),
-          TextField(
-            controller: controller,
-            maxLines: maxLines,
-            onChanged: (_) => unawaited(_saveVlessWsProxyFields()),
-            style: TextStyle(
-              color: text,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              fontFamily: monospace ? 'monospace' : null,
-            ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(
-                color: text3,
-                fontSize: 11.5,
-                fontFamily: monospace ? 'monospace' : null,
-              ),
-              filled: true,
-              fillColor: surface,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: orangeAccent, width: 1.4),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: border),
-        boxShadow: isLight
-            ? [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.alt_route_rounded, size: 16, color: orangeAccent),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  kModeVlessWsProxy,
-                  style: TextStyle(
-                    color: text,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          field(
-            label: 'target server',
-            controller: _vwpTargetCtrl,
-            hint: 'alt13.yt3.ggpht.com:443',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'uuid',
-            controller: _vwpUuidCtrl,
-            hint: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'path',
-            controller: _vwpPathCtrl,
-            hint: '/@kcorp-tech237',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'server name indication / SNI',
-            controller: _vwpSniCtrl,
-            hint: 'alt13.yt3.ggpht.com',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'header host',
-            controller: _vwpHeaderHostCtrl,
-            hint: 'kcorp-deployer.ai.studio',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'proxy',
-            controller: _vwpProxyCtrl,
-            hint: '157.240.196.32:8080',
-          ),
-          const SizedBox(height: 10),
-          field(
-            label: 'payload',
-            controller: _vwpPayloadCtrl,
-            hint:
-                'CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf][crlf]',
-            maxLines: 3,
           ),
         ],
       ),
@@ -4799,14 +4631,6 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ],
               ),
-              Text(
-                modeSelectionne == "VLESS / VMess" ? "VLESS/VMess" : modeSelectionne,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: text3,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -4937,22 +4761,6 @@ class _HomeScreenState extends State<HomeScreen>
                               letterSpacing: 1.0,
                             ),
                           ),
-                          const SizedBox(height: 1),
-                          Text(
-                            _isVlessWsProxyMode
-                                ? "VLess • Proxy"
-                                : "VLESS / VMess",
-                            style: TextStyle(
-                              color: (estConnecte || enCours || _isPanelSuspended)
-                                  ? Colors.white.withOpacity(0.85)
-                                  : (isBlue
-                                      ? const Color(0xFFA7F3D0)
-                                      : const Color(0xFF059669)),
-                              fontSize: 8.5,
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -5000,9 +4808,9 @@ class _HomeScreenState extends State<HomeScreen>
           const SizedBox(height: 3),
           Text(
             estConnecte
-                ? "Tunnel VLESS / VMess actif · Débit affiché sur la notification bouclier"
+                ? "Tunnel sécurisé actif · Débit affiché sur la notification bouclier"
                 : (enCours
-                    ? "Négociation sécurisée VLESS / VMess"
+                    ? "Établissement de la connexion sécurisée..."
                     : (hasConfig
                         ? "Profil synchronisé · ${blockedApps.isEmpty ? 'Toutes les applications protégées' : '${blockedApps.length} application(s) exclue(s)'}"
                         : "Envoyez votre ID à l'administrateur")),
@@ -5013,7 +4821,46 @@ class _HomeScreenState extends State<HomeScreen>
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: () async {
+              const url = "https://wa.me/237687960259";
+              try {
+                final uri = Uri.parse(url);
+                final launched = await launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!launched) {
+                  await Clipboard.setData(
+                    const ClipboardData(text: "237687960259"),
+                  );
+                  showSnack("Num du dev copié : 237687960259", orangeAccent);
+                }
+              } catch (_) {
+                await Clipboard.setData(
+                  const ClipboardData(text: "237687960259"),
+                );
+                showSnack("Num du dev copié : 237687960259", orangeAccent);
+              }
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: Text(
+                "Num du dev : 237687960259",
+                style: TextStyle(
+                  color: isBlue
+                      ? const Color(0xFF7DD3FC)
+                      : const Color(0xFF0284C7),
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
 
           // Bandeau Pro Download / Upload en direct
           Container(
@@ -5529,7 +5376,7 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               child: Column(
                 children: [
-                  _infoRow("Profil", profileName.isNotEmpty ? profileName : "Orange VPN"),
+                  _infoRow("Profil", profileName.isNotEmpty ? profileName : "XB TUNNEL"),
                   Divider(height: 16, thickness: 0.6, color: border),
                   _infoRow("Gestion", "Panel administrateur"),
                   if (detectedHost.isNotEmpty) ...[
@@ -5620,7 +5467,7 @@ class _HomeScreenState extends State<HomeScreen>
         ),
         const SizedBox(height: 4),
         Text(
-          "Orange VPN v2.3.8  •  Xray Core",
+          "XB TUNNEL v2.3.8",
           style: TextStyle(
             color: text3,
             fontSize: 10.5,
@@ -5958,7 +5805,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         fontSize: 13.5, color: text, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    "Bloque le trafic si le tunnel VLESS / VMess se coupe",
+                    "Bloque le trafic si le tunnel se coupe",
                     style: TextStyle(fontSize: 11, color: text2),
                   ),
                   value: killSwitch,
@@ -6096,7 +5943,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             Expanded(
                               child: Text(
-                                "Activée = passe par Orange VPN",
+                                "Activée = passe par XB TUNNEL",
                                 style: TextStyle(fontSize: 10.5, color: text2),
                               ),
                             ),
@@ -6218,7 +6065,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const OrangeShield(size: 38, isGlowing: true),
                 const SizedBox(height: 10),
                 Text(
-                  "Orange VPN v2.3.8 · VLESS / VMess",
+                  "XB TUNNEL v2.3.8",
                   style: TextStyle(color: text, fontWeight: FontWeight.w800, fontSize: 13.5),
                 ),
                 const SizedBox(height: 3),
@@ -6407,7 +6254,7 @@ class _LogsScreenState extends State<LogsScreen> {
               )
             : null,
         title: Text(
-          "Journal Xray",
+          "Journal",
           style: TextStyle(
             color: text,
             fontSize: 18,
@@ -6829,7 +6676,7 @@ class _ExportPageState extends State<ExportPage> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                "Lien Orange VPN copié ! (${validIds.length} appareil(s)$quotaMsg)",
+                "Lien XB TUNNEL copié ! (${validIds.length} appareil(s)$quotaMsg)",
               ),
             ),
           ],
@@ -8174,7 +8021,7 @@ class _HotspotSharePageState extends State<HotspotSharePage> {
                       Text(
                         isRunning
                             ? "Saisissez les paramètres proxy ci-dessous sur l'autre téléphone connecté à votre Wi-Fi."
-                            : "Permet à un second appareil de naviguer via Orange VPN depuis votre point d'accès.",
+                            : "Permet à un second appareil de naviguer via XB TUNNEL depuis votre point d'accès.",
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12.5, color: text2, height: 1.4),
                       ),
@@ -8196,7 +8043,7 @@ class _HotspotSharePageState extends State<HotspotSharePage> {
                               const SizedBox(width: 9),
                               Expanded(
                                 child: Text(
-                                  "Connectez d'abord Orange VPN sur l'écran principal.",
+                                  "Connectez d'abord XB TUNNEL sur l'écran principal.",
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: text,
@@ -8454,7 +8301,7 @@ class _HotspotSharePageState extends State<HotspotSharePage> {
                         child: OutlinedButton.icon(
                           onPressed: () => _copyValue(
                             "Configuration Hotspot",
-                            "Proxy Orange VPN\nHôte : $_hotspotIp\nPort : ${_portCtrl.text.trim()}\nMode : $_protocolMode",
+                            "Proxy XB TUNNEL\nHôte : $_hotspotIp\nPort : ${_portCtrl.text.trim()}\nMode : $_protocolMode",
                           ),
                           icon: Icon(Icons.share_rounded,
                               size: 16, color: orangeAccent),
@@ -8522,7 +8369,7 @@ class _HotspotSharePageState extends State<HotspotSharePage> {
                       const SizedBox(height: 12),
                       _stepItem(
                         "2",
-                        "Connectez Orange VPN puis activez « Partage Hotspot » ci-dessus.",
+                        "Connectez XB TUNNEL puis activez « Partage Hotspot » ci-dessus.",
                       ),
                       const SizedBox(height: 12),
                       _stepItem(

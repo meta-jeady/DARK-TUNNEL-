@@ -284,10 +284,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h4 className="font-extrabold text-slate-900 dark:text-white text-base tracking-tight">
-                Paramètres Orange VPN
+                Paramètres XB TUNNEL
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Mode VLESS / VMess · Configuration Vortex v{appVersion}
+                Configuration sécurisée v{appVersion}
               </p>
             </div>
           </div>
@@ -613,15 +613,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Moteur de tunnel unique
+                      Tunnel chiffré sécurisé
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Optimisé exclusivement pour VLESS / VMess (Xray Core)
+                      Optimisé pour une connexion stable, rapide et protégée
                     </div>
                   </div>
                 </div>
                 <span className="font-mono text-xs font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap shrink-0">
-                  VLESS / VMess
+                  Actif
                 </span>
               </div>
 

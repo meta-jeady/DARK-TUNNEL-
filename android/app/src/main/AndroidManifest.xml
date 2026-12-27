@@ -35,7 +35,7 @@
     </queries>
 
     <application
-        android:label="Orange VPN"
+        android:label="XB TUNNEL"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

@@ -2,8 +2,10 @@ export const MODE_VLESS_WS_PROXY = 'VLess • Websocket SSL/TLS • Proxy -> Tar
 
 export const VLESS_WS_PROXY_STORAGE_KEY = 'orange_vless_ws_proxy_config';
 
+export const VLESS_PROXY_URI_SCHEME = 'vless-proxy://';
+
 export const DEFAULT_PAYLOAD_TEMPLATE =
-  'CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf][crlf]';
+  'CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf]x-iorg-bsid: @qaysarshansez[crlf][crlf]';
 
 export interface VlessWsProxyConfig {
   targetServer: string;
@@ -24,6 +26,84 @@ export const EMPTY_VLESS_WS_PROXY_CONFIG: VlessWsProxyConfig = {
   proxy: '',
   payload: '',
 };
+
+/**
+ * Configuration serveur VLess • Websocket SSL/TLS • Proxy -> Target
+ * pré-chargée dans le Panel Admin (activable en 1 clic par ID client).
+ */
+export const DEFAULT_VLESS_WS_PROXY_CONFIG: VlessWsProxyConfig = {
+  targetServer: 'alt13.yt3.ggpht.com:443',
+  uuid: 'd8a6b1c2-3f4e-4a5b-8c9d-1e2f3a4b5c6d',
+  path: '/@kcorp-tech237',
+  sni: 'alt13.yt3.ggpht.com',
+  headerHost: 'kcorp-deployer.ai.studio',
+  proxy: '157.240.196.32:8080',
+  payload: DEFAULT_PAYLOAD_TEMPLATE,
+};
+
+export function isVlessProxyUri(raw: string): boolean {
+  return (raw || '').trim().toLowerCase().startsWith(VLESS_PROXY_URI_SCHEME);
+}
+
+export function buildVlessProxyUri(
+  config: VlessWsProxyConfig,
+  remark = 'VLess-WS-Proxy'
+): string {
+  const parsed = parseHostPort(config.targetServer, 443);
+  const cleanTarget = parsed ? `${parsed.host}:${parsed.port}` : config.targetServer.trim();
+  const normalizedPath = config.path.trim()
+    ? config.path.trim().startsWith('/')
+      ? config.path.trim()
+      : `/${config.path.trim()}`
+    : '/';
+  const effectiveSni = config.sni.trim() || parsed?.host || '';
+  const effectiveHost = config.headerHost.trim() || effectiveSni;
+  const payload = config.payload.trim() ? config.payload : DEFAULT_PAYLOAD_TEMPLATE;
+  const params = new URLSearchParams({
+    path: normalizedPath,
+    sni: effectiveSni,
+    host: effectiveHost,
+    proxy: config.proxy.trim(),
+    payload,
+  });
+  return `${VLESS_PROXY_URI_SCHEME}${encodeURIComponent(config.uuid.trim())}@${cleanTarget}?${params.toString()}#${encodeURIComponent(remark.trim() || 'VLess-WS-Proxy')}`;
+}
+
+export function parseVlessProxyUri(raw: string): VlessWsProxyConfig | null {
+  const trimmed = (raw || '').trim();
+  if (!isVlessProxyUri(trimmed)) return null;
+  try {
+    const body = trimmed.slice(VLESS_PROXY_URI_SCHEME.length);
+    const hashIdx = body.indexOf('#');
+    const beforeHash = hashIdx >= 0 ? body.slice(0, hashIdx) : body;
+    const qIdx = beforeHash.indexOf('?');
+    const authority = qIdx >= 0 ? beforeHash.slice(0, qIdx) : beforeHash;
+    const rawQuery = qIdx >= 0 ? beforeHash.slice(qIdx + 1) : '';
+    const atIdx = authority.lastIndexOf('@');
+    if (atIdx < 0) return null;
+
+    const uuid = decodeURIComponent(authority.slice(0, atIdx)).trim();
+    const targetServer = authority.slice(atIdx + 1).replace(/\/+$/, '').trim();
+    if (!uuid || !targetServer) return null;
+
+    const params = new URLSearchParams(rawQuery);
+    return {
+      targetServer,
+      uuid,
+      path: (params.get('path') || DEFAULT_VLESS_WS_PROXY_CONFIG.path).trim(),
+      sni: (params.get('sni') || DEFAULT_VLESS_WS_PROXY_CONFIG.sni).trim(),
+      headerHost: (
+        params.get('host') ||
+        params.get('headerhost') ||
+        DEFAULT_VLESS_WS_PROXY_CONFIG.headerHost
+      ).trim(),
+      proxy: (params.get('proxy') || DEFAULT_VLESS_WS_PROXY_CONFIG.proxy).trim(),
+      payload: params.get('payload') || DEFAULT_PAYLOAD_TEMPLATE,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export interface ParsedHostPort {
   host: string;

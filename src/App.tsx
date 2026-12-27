@@ -51,13 +51,10 @@ import { SettingsModal, SPLIT_TUNNEL_APPS, VpnAdvancedSettings } from './compone
 import { DEFAULT_HOST_PLACEHOLDER, DEFAULT_VLESS_TEMPLATE, generateDeviceId, parseVlessUri } from './utils/vless';
 import {
   MODE_VLESS_WS_PROXY,
-  VlessWsProxyConfig,
-  loadVlessWsProxyConfig,
-  saveVlessWsProxyConfig,
+  isVlessProxyUri,
+  parseVlessProxyUri,
   vlessWsProxyService,
 } from './services/vlessWsProxyService';
-
-const AVAILABLE_MODES = ['VLESS / VMess', MODE_VLESS_WS_PROXY] as const;
 
 export const APP_VERSION = '2.3.4';
 
@@ -88,13 +85,13 @@ export const OrangeShield: React.FC<{ size?: number; isGlowing?: boolean; isConn
       >
         <defs>
           <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={isConnected ? '#34D399' : '#FFA040'} />
-            <stop offset="55%" stopColor={isConnected ? '#10B981' : '#FF7900'} />
-            <stop offset="100%" stopColor={isConnected ? '#059669' : '#E05D00'} />
+            <stop offset="0%" stopColor={isConnected ? '#34D399' : '#7DD3FC'} />
+            <stop offset="55%" stopColor={isConnected ? '#10B981' : '#38BDF8'} />
+            <stop offset="100%" stopColor={isConnected ? '#059669' : '#0284C7'} />
           </linearGradient>
           <linearGradient id="borderGrad" x1="50%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor={isConnected ? '#A7F3D0' : '#FFD180'} />
-            <stop offset="100%" stopColor={isConnected ? '#059669' : '#FF7900'} />
+            <stop offset="0%" stopColor={isConnected ? '#A7F3D0' : '#BAE6FD'} />
+            <stop offset="100%" stopColor={isConnected ? '#059669' : '#0EA5E9'} />
           </linearGradient>
         </defs>
         <path
@@ -240,7 +237,7 @@ const RoundAppLogo: React.FC<{
   if (imgFailed) {
     return (
       <div
-        className={`rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFA040] via-[#FF7900] to-[#E05D00] ${className}`}
+        className={`rounded-full flex items-center justify-center bg-gradient-to-br from-[#7DD3FC] via-[#38BDF8] to-[#0284C7] ${className}`}
         style={{ width: size, height: size }}
       >
         <OrangeShield size={Math.round(size * 0.56)} isConnected={isConnected} />
@@ -251,10 +248,10 @@ const RoundAppLogo: React.FC<{
   return (
     <img
       src="/logo_round.png"
-      alt="Orange VPN"
+      alt="XB TUNNEL"
       referrerPolicy="no-referrer"
       onError={() => setImgFailed(true)}
-      className={`rounded-full object-cover select-none pointer-events-none ${className}`}
+      className={`object-contain select-none pointer-events-none ${className}`}
       style={{ width: size, height: size }}
     />
   );
@@ -977,25 +974,6 @@ export default function App() {
     return saved === MODE_VLESS_WS_PROXY ? MODE_VLESS_WS_PROXY : 'VLESS / VMess';
   });
   const isVlessWsProxyMode = mode === MODE_VLESS_WS_PROXY;
-  const [proxyForm, setProxyForm] = useState<VlessWsProxyConfig>(() =>
-    loadVlessWsProxyConfig()
-  );
-  const updateProxyField = (
-    field: keyof VlessWsProxyConfig,
-    value: string
-  ) => {
-    setProxyForm((prev) => {
-      const next = { ...prev, [field]: value };
-      saveVlessWsProxyConfig(next);
-      return next;
-    });
-  };
-  const selectMode = (nextMode: string) => {
-    if (isConnected || isConnecting) return;
-    setMode(nextMode);
-    safeStorageSet('orange_vpn_mode', nextMode);
-    addLog(`Protocole sélectionné : ${nextMode}`);
-  };
   const [config, setConfig] = useState<VpnConfig | null>(null);
   const [pingLatency, setPingLatency] = useState<number | null>(null);
   const [isPinging, setIsPinging] = useState(false);
@@ -1069,7 +1047,7 @@ export default function App() {
   // Logs
   const [logs, setLogs] = useState<string[]>([
     `[${new Date().toLocaleTimeString()}] Orange VPN v${APP_VERSION} initialisé`,
-    `[${new Date().toLocaleTimeString()}] Moteur Xray Core v1.2.0 prêt (@kcorp-tech)`,
+    `[${new Date().toLocaleTimeString()}] Moteur sécurisé v1.2.0 prêt (@kcorp-tech)`,
   ]);
   const [logFilter, setLogFilter] = useState<'all' | 'success' | 'alerts' | 'tunnel'>('all');
   const [logSearch, setLogSearch] = useState<string>('');
@@ -1182,6 +1160,10 @@ export default function App() {
         const parsed = JSON.parse(savedConfig);
         if (parsed && typeof parsed === 'object') {
           setConfig(parsed);
+          if (typeof parsed.raw === 'string' && isVlessProxyUri(parsed.raw)) {
+            setMode(MODE_VLESS_WS_PROXY);
+            safeStorageSet('orange_vpn_mode', MODE_VLESS_WS_PROXY);
+          }
         }
       } catch {
         // Ignore malformed local storage
@@ -1395,21 +1377,56 @@ export default function App() {
 
         const quotaDisplay = formatQuotaLabel(remoteQuotaGb);
         if (remoteVless) {
-          const parsed = parseVless(remoteVless);
-          if (parsed) {
-            const syncedConfig: VpnConfig = {
-              ...parsed,
-              name: remoteName ? `${remoteName} (${quotaDisplay})` : parsed.name,
-              host: remoteLocked ? 'Chiffré & Verrouillé' : remoteHost || parsed.host,
-              sni: remoteLocked ? undefined : parsed.sni,
-              server: remoteLocked ? 'Serveur Privé Sécurisé' : parsed.server,
-              path: remoteLocked ? '/tunnel-secure' : parsed.path,
-              isLocked: remoteLocked,
-              expireDate: remoteExpire || null,
-              quotaBytes: Math.round(remoteQuotaGb * 1024 * 1024 * 1024),
-            };
-            setConfig(syncedConfig);
-            localStorage.setItem('orange_saved_config', JSON.stringify(syncedConfig));
+          if (isVlessProxyUri(remoteVless)) {
+            const proxyCfg = parseVlessProxyUri(remoteVless);
+            if (proxyCfg) {
+              const targetPort = proxyCfg.targetServer.includes(':')
+                ? proxyCfg.targetServer.split(':').pop() || '443'
+                : '443';
+              const syncedConfig: VpnConfig = {
+                raw: remoteVless,
+                protocol: 'VLESS-WS-PROXY',
+                name: remoteName ? `${remoteName} (${quotaDisplay})` : 'Profil XB TUNNEL',
+                server: remoteLocked
+                  ? 'Serveur Privé Sécurisé'
+                  : `${proxyCfg.proxy} → ${proxyCfg.targetServer}`,
+                port: targetPort,
+                host: remoteLocked
+                  ? 'Chiffré & Verrouillé'
+                  : remoteHost || proxyCfg.headerHost,
+                sni: remoteLocked ? undefined : proxyCfg.sni,
+                path: remoteLocked ? '/tunnel-secure' : proxyCfg.path,
+                uuid: remoteLocked ? 'Chiffré' : proxyCfg.uuid,
+                security: 'tls',
+                transport: 'ws',
+                isLocked: remoteLocked,
+                expireDate: remoteExpire || null,
+                quotaBytes: Math.round(remoteQuotaGb * 1024 * 1024 * 1024),
+              };
+              setMode(MODE_VLESS_WS_PROXY);
+              safeStorageSet('orange_vpn_mode', MODE_VLESS_WS_PROXY);
+              setConfig(syncedConfig);
+              localStorage.setItem('orange_saved_config', JSON.stringify(syncedConfig));
+            }
+          } else {
+            const parsed = parseVless(remoteVless);
+            if (parsed) {
+              const syncedConfig: VpnConfig = {
+                ...parsed,
+                name: remoteName ? `${remoteName} (${quotaDisplay})` : parsed.name,
+                host: remoteLocked ? 'Chiffré & Verrouillé' : remoteHost || parsed.host,
+                sni: remoteLocked ? undefined : parsed.sni,
+                server: remoteLocked ? 'Serveur Privé Sécurisé' : parsed.server,
+                path: remoteLocked ? '/tunnel-secure' : parsed.path,
+                isLocked: remoteLocked,
+                expireDate: remoteExpire || null,
+                quotaBytes: Math.round(remoteQuotaGb * 1024 * 1024 * 1024),
+              };
+              setMode('VLESS / VMess');
+              safeStorageSet('orange_vpn_mode', 'VLESS / VMess');
+              setConfig(syncedConfig);
+              localStorage.setItem('orange_saved_config', JSON.stringify(syncedConfig));
+            }
           }
         }
 
@@ -1829,12 +1846,21 @@ export default function App() {
       return;
     }
 
-    if (isVlessWsProxyMode) {
-      saveVlessWsProxyConfig(proxyForm);
+    if (isVlessWsProxyMode || (config?.raw && isVlessProxyUri(config.raw))) {
+      const proxyCfg = config?.raw ? parseVlessProxyUri(config.raw) : null;
+      if (!proxyCfg) {
+        showToast("Veuillez envoyer votre ID à l'administrateur pour activer ce mode.");
+        addLog('Profil non activé — en attente du Panel VPS');
+        return;
+      }
+      if (mode !== MODE_VLESS_WS_PROXY) {
+        setMode(MODE_VLESS_WS_PROXY);
+        safeStorageSet('orange_vpn_mode', MODE_VLESS_WS_PROXY);
+      }
       setIsConnecting(true);
       setStatusText('Connexion...');
       vlessWsProxyService
-        .start(proxyForm, {
+        .start(proxyCfg, {
           onLog: addLog,
           onPing: (ms) => setPingLatency(ms),
         })
@@ -2314,127 +2340,6 @@ export default function App() {
         {/* ============================================================ */}
         {activeTab === 'dashboard' && (
           <div className="space-y-5">
-            {/* MODE SELECTOR */}
-            <section className="rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
-                  <Globe size={15} className="text-orange-500" />
-                  <span>Protocole de transport</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {AVAILABLE_MODES.map((m) => {
-                  const selected = mode === m;
-                  const label = m === 'VLESS / VMess' ? 'VLESS/VMess' : m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      disabled={isConnected || isConnecting}
-                      onClick={() => selectMode(m)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-all whitespace-nowrap ${
-                        selected
-                          ? isConnected
-                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-orange-500 border-orange-500 text-white shadow-sm'
-                          : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/50'
-                      } disabled:opacity-60 disabled:cursor-not-allowed`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {isVlessWsProxyMode && (
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      target server
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.targetServer}
-                      onChange={(e) => updateProxyField('targetServer', e.target.value)}
-                      placeholder="alt13.yt3.ggpht.com:443"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      uuid
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.uuid}
-                      onChange={(e) => updateProxyField('uuid', e.target.value)}
-                      placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      path
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.path}
-                      onChange={(e) => updateProxyField('path', e.target.value)}
-                      placeholder="/@kcorp-tech237"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      server name indication / SNI
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.sni}
-                      onChange={(e) => updateProxyField('sni', e.target.value)}
-                      placeholder="alt13.yt3.ggpht.com"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      header host
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.headerHost}
-                      onChange={(e) => updateProxyField('headerHost', e.target.value)}
-                      placeholder="kcorp-deployer.ai.studio"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      proxy
-                    </label>
-                    <input
-                      type="text"
-                      value={proxyForm.proxy}
-                      onChange={(e) => updateProxyField('proxy', e.target.value)}
-                      placeholder="157.240.196.32:8080"
-                      className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="sm:col-span-2 space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      payload
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={proxyForm.payload}
-                      onChange={(e) => updateProxyField('payload', e.target.value)}
-                      placeholder="CONNECT [host_port] HTTP/1.1[crlf]user-agent: FBAV/0.0.0[crlf][crlf]"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none resize-y"
-                    />
-                  </div>
-                </div>
-              )}
-            </section>
 
             {/* HERO VORTEX CONNECTION STAGE (Vert + Bleu + Blanc) */}
             <section
@@ -2533,7 +2438,6 @@ export default function App() {
                   isSuspended={panelSyncStatus === 'suspended'}
                   onClick={toggleConnection}
                   isBlue={isBlue}
-                  modeLabel={isVlessWsProxyMode ? 'VLess • Proxy' : 'VLESS / VMess'}
                 />
 
                 {/* Headline & Status Prompt */}
@@ -2568,19 +2472,23 @@ export default function App() {
                             : advancedSettings.excludedApps.length
                         }/${SPLIT_TUNNEL_APPS.length} apps protégées`
                       : isConnecting
-                      ? isVlessWsProxyMode
-                        ? 'VLess • Websocket SSL/TLS • Proxy -> Target'
-                        : 'Négociation sécurisée VLESS / VMess (Xray Core)'
-                      : isVlessWsProxyMode
-                      ? 'Configurez les champs Proxy -> Target ci-dessus pour vous connecter'
+                      ? 'Établissement du tunnel sécurisé...'
                       : config
                       ? `Profil synchronisé · ${
                           advancedSettings.splitTunnelMode === 'bypass'
                             ? SPLIT_TUNNEL_APPS.length - advancedSettings.excludedApps.length
                             : advancedSettings.excludedApps.length
-                        } applications acheminées via Orange VPN`
+                        } applications acheminées via XB TUNNEL`
                       : 'Envoyez votre ID appareil à l’administrateur pour activer votre accès'}
                   </p>
+                  <a
+                    href="https://wa.me/237687960259"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block pt-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline tabular-nums"
+                  >
+                    Num du dev : 237687960259
+                  </a>
                 </div>
               </div>
 
@@ -2715,7 +2623,7 @@ export default function App() {
                         {installationId}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Envoyez votre ID à l'administrateur pour activer votre accès VLESS / VMess.
+                        Envoyez votre ID à l'administrateur pour activer votre accès.
                       </p>
                     </div>
 
@@ -2743,7 +2651,7 @@ export default function App() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Mode unique VLESS / VMess · DNS {advancedSettings.dnsServer} · MTU {advancedSettings.mtu}
+                        Connexion chiffrée · DNS {advancedSettings.dnsServer} · MTU {advancedSettings.mtu}
                       </p>
                     </div>
 
@@ -2975,7 +2883,7 @@ export default function App() {
                 </div>
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                    Journal d’événements Xray
+                    Journal d’événements
                   </h2>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Suivi en direct des connexions, alertes et événements système
@@ -3545,7 +3453,7 @@ export default function App() {
                     Configuration automatique
                   </div>
                   <div className="text-slate-500 dark:text-slate-400">
-                    Extraction instantanée de vos liens VLESS, VMess, Trojan ou clés Orange AES.
+                    Extraction instantanée et sécurisée de vos configurations.
                   </div>
                 </div>
               </div>
@@ -3979,8 +3887,8 @@ export default function App() {
           }}
           onTestNotification={() => {
             sendSystemNotification(
-              'Orange VPN • Notification Bouclier',
-              `Protégé (${isConnected ? `↓${formatSpeed(downloadSpeed)} ↑${formatSpeed(uploadSpeed)}` : 'En veille'}) — VLESS / VMess actif.`
+              'XB TUNNEL • Notification Bouclier',
+              `Protégé (${isConnected ? `↓${formatSpeed(downloadSpeed)} ↑${formatSpeed(uploadSpeed)}` : 'En veille'}) — Tunnel actif.`
             );
             playChime('success');
             showToast('Notification bouclier envoyée.');
@@ -4021,7 +3929,7 @@ export default function App() {
               </button>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Collez votre lien VLESS, VMess, Trojan ou clé chiffrée Orange ci-dessous :
+              Collez votre lien ou clé de configuration ci-dessous :
             </p>
             <textarea
               value={manualInputText}
