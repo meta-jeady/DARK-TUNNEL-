@@ -2972,10 +2972,28 @@ class _HomeScreenState extends State<HomeScreen>
           socksPort: VlessWsProxyService.instance.localSocksPort,
         );
 
+        // Exclure notre propre app du TUN afin que les RawSocket Dart vers le
+        // proxy (ex: 157.240.196.32:8080) sortent directement sur le réseau
+        // mobile au lieu de boucler dans le VPN (ce qui bloquait tout le trafic).
+        // Loopback 127.0.0.1 reste accessible pour Xray et le HTTP Ping.
+        final effectiveBlockedApps = List<String>.from(blockedApps);
+        try {
+          final info = await PackageInfo.fromPlatform();
+          if (info.packageName.isNotEmpty &&
+              !effectiveBlockedApps.contains(info.packageName)) {
+            effectiveBlockedApps.add(info.packageName);
+          }
+        } catch (_) {
+          const fallbackPkg = 'com.kco4p.kco4p_vpn';
+          if (!effectiveBlockedApps.contains(fallbackPkg)) {
+            effectiveBlockedApps.add(fallbackPkg);
+          }
+        }
+
         await v2ray.startV2Ray(
           remark: notificationName,
           config: xrayJson,
-          blockedApps: blockedApps,
+          blockedApps: effectiveBlockedApps,
         );
         VlessWsProxyService.instance.startHttpPing(onLog: addLog);
       } catch (e) {
