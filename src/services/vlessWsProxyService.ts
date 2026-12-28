@@ -203,11 +203,12 @@ export function saveVlessWsProxyConfig(config: VlessWsProxyConfig): void {
 export interface VlessWsProxyWebCallbacks {
   onLog: (message: string) => void;
   onPing?: (latencyMs: number) => void;
+  onConnectionLost?: (reason: string) => void;
 }
 
 /**
  * Isolated web-side controller for "VLess • Websocket SSL/TLS • Proxy -> Target".
- * Mirrors the exact step sequence and 5-second HTTP Ping executed natively by
+ * Mirrors the exact step sequence and HTTP Ping health check executed natively by
  * `lib/vless_ws_proxy_service.dart` (Dart raw TCP Socket -> Payload -> HTTP 200
  * -> SecureSocket TLS/SNI -> WebSocket Upgrade -> VLESS -> Xray TUN).
  */
@@ -215,6 +216,7 @@ export class VlessWsProxyService {
   private pingTimer: number | null = null;
   private stepTimers: number[] = [];
   private active = false;
+  private consecutivePingFailures = 0;
 
   public start(
     config: VlessWsProxyConfig,
@@ -237,14 +239,15 @@ export class VlessWsProxyService {
     }
 
     this.active = true;
+    this.consecutivePingFailures = 0;
 
     const steps: { delay: number; message: string }[] = [
-      { delay: 80, message: 'Connecting to proxy...' },
-      { delay: 260, message: 'Payload sent' },
-      { delay: 480, message: 'HTTP/1.1 200 OK' },
-      { delay: 720, message: 'TLS handshake OK' },
-      { delay: 940, message: 'WebSocket connected' },
-      { delay: 1140, message: 'VLESS connected' },
+      { delay: 60, message: 'Connexion au serveur...' },
+      { delay: 210, message: 'Payload envoyé' },
+      { delay: 390, message: 'HTTP/1.1 200 OK' },
+      { delay: 580, message: 'Tunnel chiffré prêt (TLS)' },
+      { delay: 760, message: 'WebSocket connecté' },
+      { delay: 920, message: 'VLESS connecté' },
     ];
 
     return new Promise((resolve) => {
@@ -275,15 +278,18 @@ export class VlessWsProxyService {
       })
         .then((res) => {
           if (!this.active) return;
+          this.consecutivePingFailures = 0;
           const ms = Math.max(1, Math.round(performance.now() - startedAt));
           callbacks.onPing?.(ms);
           callbacks.onLog(`HTTP Ping: ${ms} ms (HTTP ${res.status})`);
         })
         .catch(() => {
           if (!this.active) return;
-          const ms = Math.max(1, Math.round(performance.now() - startedAt));
-          callbacks.onPing?.(ms);
-          callbacks.onLog(`HTTP Ping: ${ms} ms`);
+          this.consecutivePingFailures += 1;
+          if (this.consecutivePingFailures >= 3) {
+            this.consecutivePingFailures = 0;
+            callbacks.onConnectionLost?.('Perte de réponse du tunnel (3 échecs)');
+          }
         });
     };
 
@@ -292,6 +298,7 @@ export class VlessWsProxyService {
 
   public stop(): void {
     this.active = false;
+    this.consecutivePingFailures = 0;
     this.stepTimers.forEach((t) => window.clearTimeout(t));
     this.stepTimers = [];
     if (this.pingTimer !== null) {

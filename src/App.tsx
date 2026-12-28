@@ -69,9 +69,9 @@ export const OrangeShield: React.FC<{ size?: number; isGlowing?: boolean; isConn
     <div
       className={`relative flex items-center justify-center rounded-full transition-shadow duration-300 ${
         isConnected
-          ? 'shadow-[0_0_28px_rgba(16,185,129,0.45)]'
+          ? 'shadow-[0_0_24px_rgba(16,185,129,0.38)]'
           : isGlowing
-          ? 'shadow-[0_0_24px_rgba(255,121,0,0.45)]'
+          ? 'shadow-[0_0_20px_rgba(37,99,235,0.35)]'
           : ''
       } ${className}`}
       style={{ width: size, height: size }}
@@ -85,13 +85,13 @@ export const OrangeShield: React.FC<{ size?: number; isGlowing?: boolean; isConn
       >
         <defs>
           <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={isConnected ? '#34D399' : '#7DD3FC'} />
-            <stop offset="55%" stopColor={isConnected ? '#10B981' : '#38BDF8'} />
-            <stop offset="100%" stopColor={isConnected ? '#059669' : '#0284C7'} />
+            <stop offset="0%" stopColor={isConnected ? '#34D399' : '#60A5FA'} />
+            <stop offset="55%" stopColor={isConnected ? '#10B981' : '#3B82F6'} />
+            <stop offset="100%" stopColor={isConnected ? '#059669' : '#1D4ED8'} />
           </linearGradient>
           <linearGradient id="borderGrad" x1="50%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor={isConnected ? '#A7F3D0' : '#BAE6FD'} />
-            <stop offset="100%" stopColor={isConnected ? '#059669' : '#0EA5E9'} />
+            <stop offset="0%" stopColor={isConnected ? '#A7F3D0' : '#BFDBFE'} />
+            <stop offset="100%" stopColor={isConnected ? '#059669' : '#2563EB'} />
           </linearGradient>
         </defs>
         <path
@@ -159,7 +159,7 @@ const playChime = (type: 'alert' | 'success' | 'broadcast' = 'alert') => {
 
 // Shield SVG icon data URL for system notifications
 const SHIELD_ICON_DATA_URL =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L88 22 C88 62 50 88 50 94 C50 88 12 62 12 22 Z' fill='%23FF7900' stroke='%23FFD180' stroke-width='5'/%3E%3Cpath d='M35 50 L46 61 L67 39' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L88 22 C88 62 50 88 50 94 C50 88 12 62 12 22 Z' fill='%232563EB' stroke='%2393C5FD' stroke-width='5'/%3E%3Cpath d='M35 50 L46 61 L67 39' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 
 // Native Browser System Notification Dispatcher
 const sendSystemNotification = async (title: string, body: string) => {
@@ -257,10 +257,22 @@ const RoundAppLogo: React.FC<{
   );
 };
 
-// Format speed cleanly in KB/s or MB/s
+// Format speed cleanly in KB/s or MB/s (1 MB/s = 1024 KB/s)
 const formatSpeed = (kbps: number): string => {
-  if (kbps >= 1024) return `${(kbps / 1024).toFixed(2)} MB/s`;
-  return `${kbps.toFixed(kbps >= 100 ? 0 : 1)} KB/s`;
+  const safe = Number.isFinite(kbps) && kbps > 0 ? kbps : 0;
+  if (safe === 0) return '0 KB/s';
+  if (safe >= 1024) {
+    const mbps = safe / 1024;
+    return `${mbps.toFixed(mbps >= 10 ? 1 : 2)} MB/s`;
+  }
+  return `${safe >= 100 ? Math.round(safe) : safe.toFixed(1)} KB/s`;
+};
+
+// Format throughput in megabits per second (Mbps) like Play Store speed meters
+const formatMbps = (kbps: number): string => {
+  const safe = Number.isFinite(kbps) && kbps > 0 ? kbps : 0;
+  const mbps = (safe * 8) / 1024;
+  return `${mbps >= 10 ? mbps.toFixed(1) : mbps.toFixed(2)} Mbps`;
 };
 
 // Real-Time Precision Fine-Line Telemetry Chart (60s live, Vert + Bleu + Blanc)
@@ -308,22 +320,11 @@ const TrafficChart: React.FC<{
         uploadSeries.filter((v) => v > 0).length
       : 0;
 
-  // Clean adaptive Y-axis ceiling
-  const rawMax = Math.max(40, peakRaw * 1.18);
+  // Clean standard network Y-axis ceiling (no odd 160K/320K steps)
+  const rawMax = Math.max(80, peakRaw * 1.18);
+  const niceSteps = [100, 250, 500, 1024, 2048, 4096, 8192, 10240, 20480, 51200];
   const maxVal =
-    rawMax <= 60
-      ? 60
-      : rawMax <= 120
-      ? 120
-      : rawMax <= 250
-      ? 250
-      : rawMax <= 500
-      ? 500
-      : rawMax <= 1024
-      ? Math.ceil(rawMax / 160) * 160
-      : rawMax <= 4096
-      ? Math.ceil(rawMax / 512) * 512
-      : Math.ceil(rawMax / 1024) * 1024;
+    niceSteps.find((step) => step >= rawMax) ?? Math.ceil(rawMax / 10240) * 10240;
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
   const xFor = (idx: number) => padLeft + (idx / (count - 1)) * plotW;
@@ -351,9 +352,9 @@ const TrafficChart: React.FC<{
   const downCurve = buildFineCurve(downloadSeries);
   const upCurve = buildFineCurve(uploadSeries);
 
-  const gridStroke = isBlue ? 'rgba(110, 210, 224, 0.14)' : 'rgba(14, 116, 144, 0.14)';
-  const axisStroke = isBlue ? 'rgba(147, 211, 216, 0.24)' : 'rgba(14, 116, 144, 0.24)';
-  const labelFill = isBlue ? '#93D3D8' : '#4E6E82';
+  const gridStroke = isBlue ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+  const axisStroke = isBlue ? 'rgba(148, 163, 184, 0.24)' : 'rgba(15, 23, 42, 0.16)';
+  const labelFill = isBlue ? '#8B9BB4' : '#64748B';
   const showDown = seriesView === 'both' || seriesView === 'down';
   const showUp = seriesView === 'both' || seriesView === 'up';
 
@@ -414,7 +415,7 @@ const TrafficChart: React.FC<{
         </div>
 
         {/* Minimal Series Switcher (Tout / Download / Upload) */}
-        <div className="inline-flex items-center rounded-xl p-0.5 bg-sky-50/90 dark:bg-[#061A29] border border-sky-200/70 dark:border-cyan-800/50 text-[11px] font-semibold">
+        <div className="inline-flex items-center rounded-xl p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-semibold">
           {(
             [
               { id: 'both', label: 'Tout' },
@@ -433,9 +434,9 @@ const TrafficChart: React.FC<{
                     ? tab.id === 'up'
                       ? 'bg-sky-600 text-white shadow-sm'
                       : tab.id === 'down'
-                      ? 'bg-emerald-500 text-white shadow-sm'
-                      : 'bg-white dark:bg-[#0F3A52] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-white dark:bg-[#18233C] text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -451,18 +452,18 @@ const TrafficChart: React.FC<{
           {showDown && (
             <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
               <span className="w-3.5 h-[2px] rounded-full bg-emerald-500" />
-              <span>Download ↓ {formatSpeed(downloadSpeed)}</span>
+              <span>↓ {formatSpeed(downloadSpeed)} ({formatMbps(downloadSpeed)})</span>
             </span>
           )}
           {showUp && (
             <span className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-bold">
               <span className="w-3.5 h-[2px] rounded-full bg-sky-500" />
-              <span>Upload ↑ {formatSpeed(uploadSpeed)}</span>
+              <span>↑ {formatSpeed(uploadSpeed)}</span>
             </span>
           )}
         </div>
         <span className="text-[10px] text-slate-400 dark:text-slate-400">
-          Fenêtre {count}s · Éch. auto
+          Fenêtre {count}s · Échelle auto
         </span>
       </div>
 
@@ -470,8 +471,8 @@ const TrafficChart: React.FC<{
       <div
         className={`relative rounded-2xl border p-2 sm:p-2.5 overflow-hidden ${
           isBlue
-            ? 'bg-gradient-to-b from-[#061A29] to-[#082235] border-cyan-800/50'
-            : 'bg-gradient-to-b from-white via-[#F6FCFE] to-[#EFF9FB] border-sky-200/80'
+            ? 'bg-[#0B1120] border-[#1E2D4A]'
+            : 'bg-slate-50/80 border-slate-200'
         }`}
       >
         <svg
@@ -624,7 +625,7 @@ const TrafficChart: React.FC<{
                 cy={downCurve.pts[peakDownIdx].y}
                 r="2.4"
                 fill="#10B981"
-                stroke={isBlue ? '#061A29' : '#ffffff'}
+                stroke={isBlue ? '#0B1120' : '#ffffff'}
                 strokeWidth="1.1"
               />
             </g>
@@ -741,11 +742,11 @@ const TrafficChart: React.FC<{
         {/* Smart Positioned Hover Tooltip */}
         {hoverIdx !== null && (
           <div
-            className={`pointer-events-none absolute top-3 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#0A273D]/95 border border-sky-200 dark:border-cyan-700/60 shadow-lg text-[10.5px] font-mono tabular-nums space-y-0.5 backdrop-blur-sm ${
+            className={`pointer-events-none absolute top-3 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#111A2E]/95 border border-slate-200 dark:border-[#1E2D4A] shadow-lg text-[10.5px] font-mono tabular-nums space-y-0.5 backdrop-blur-sm ${
               hoverIdx > count * 0.62 ? 'left-3' : 'right-14'
             }`}
           >
-            <div className="text-[9.5px] text-slate-400 dark:text-cyan-200/70">
+            <div className="text-[9.5px] text-slate-400 dark:text-slate-400">
               il y a {count - 1 - hoverIdx}s
             </div>
             {showDown && (
@@ -764,25 +765,25 @@ const TrafficChart: React.FC<{
 
       {/* Bottom Compact Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
-        <div className="rounded-xl bg-sky-50/60 dark:bg-[#061A29] border border-sky-200/60 dark:border-cyan-800/40 px-3 py-2">
-          <div className="text-[10px] text-slate-500 dark:text-slate-400">Download live</div>
+        <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] px-3 py-2">
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">Débit ↓ live</div>
           <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
             {formatSpeed(downloadSpeed)}
           </div>
         </div>
-        <div className="rounded-xl bg-sky-50/60 dark:bg-[#061A29] border border-sky-200/60 dark:border-cyan-800/40 px-3 py-2">
+        <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] px-3 py-2">
           <div className="text-[10px] text-slate-500 dark:text-slate-400">Pic Download</div>
           <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
             {formatSpeed(peakDown)}
           </div>
         </div>
-        <div className="rounded-xl bg-sky-50/60 dark:bg-[#061A29] border border-sky-200/60 dark:border-cyan-800/40 px-3 py-2">
+        <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] px-3 py-2">
           <div className="text-[10px] text-slate-500 dark:text-slate-400">Moyenne ↓</div>
-          <div className="font-mono font-bold text-slate-800 dark:text-white">
+          <div className="font-mono font-bold text-slate-900 dark:text-white">
             {formatSpeed(avgDown)}
           </div>
         </div>
-        <div className="rounded-xl bg-sky-50/60 dark:bg-[#061A29] border border-sky-200/60 dark:border-cyan-800/40 px-3 py-2">
+        <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] px-3 py-2">
           <div className="text-[10px] text-slate-500 dark:text-slate-400">Pic Upload</div>
           <div className="font-mono font-bold text-sky-600 dark:text-sky-400">
             {formatSpeed(peakUp)}
@@ -807,7 +808,7 @@ const CircularQuotaRing: React.FC<{
   const offset = circumference - (clamped / 100) * circumference;
 
   const strokeColor =
-    clamped > 85 ? '#EF4444' : clamped > 60 ? '#F59E0B' : '#FF7900';
+    clamped > 85 ? '#EF4444' : clamped > 60 ? '#F59E0B' : '#2563EB';
 
   return (
     <div
@@ -877,10 +878,10 @@ const safeStorageSet = (key: string, value: string): void => {
 };
 
 export default function App() {
-  // Theme State: ONLY Thème Blanc ('white') and Thème Bleu ('blue')
+  // Theme State: Mode Sombre Pro ('blue' / Midnight Slate) ou Mode Clair ('white')
   const [themeMode, setThemeMode] = useState<'white' | 'blue'>(() => {
     const saved = safeStorageGet('orange_theme_mode');
-    return saved === 'blue' ? 'blue' : 'white';
+    return saved === 'white' ? 'white' : 'blue';
   });
   const isBlue = themeMode === 'blue';
 
@@ -932,7 +933,6 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isBlue);
-    document.documentElement.classList.toggle('theme-blue', isBlue);
     safeStorageSet('orange_theme_mode', themeMode);
   }, [themeMode, isBlue]);
 
@@ -978,14 +978,22 @@ export default function App() {
   const [pingLatency, setPingLatency] = useState<number | null>(null);
   const [isPinging, setIsPinging] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState<number>(0);
+  const userWantsConnectedRef = useRef(false);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const connectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptRef = useRef(0);
 
   // Telemetry & Data Consumption Tracking
   const [uploadSpeed, setUploadSpeed] = useState<number>(0);
   const [downloadSpeed, setDownloadSpeed] = useState<number>(0);
   const [uploadSeries, setUploadSeries] = useState<number[]>(Array(60).fill(0));
   const [downloadSeries, setDownloadSeries] = useState<number[]>(Array(60).fill(0));
-  const lastDownSpeedRef = useRef<number>(185);
-  const lastUpSpeedRef = useRef<number>(48);
+  const [sessionDownBytes, setSessionDownBytes] = useState<number>(0);
+  const [sessionUpBytes, setSessionUpBytes] = useState<number>(0);
+  const lastDownSpeedRef = useRef<number>(0);
+  const lastUpSpeedRef = useRef<number>(0);
+  const lastSpeedTickRef = useRef<number | null>(null);
+  const wavePhaseRef = useRef<number>(0);
   const [totalTrafficBytes, setTotalTrafficBytes] = useState<number>(() => {
     const saved = safeStorageGet('orange_traffic_bytes');
     const parsed = saved ? parseInt(saved, 10) : NaN;
@@ -1444,10 +1452,14 @@ export default function App() {
         }
       },
       (err) => {
-        try {
-          handleFirestoreError(err, OperationType.GET, clientPath);
-        } catch {
-          // Non-fatal: keep the VPN client interface usable if Firestore is temporarily unreachable
+        if (err?.code === 'unavailable' || err?.message?.includes('offline')) {
+          console.warn('Firestore temporairement hors ligne — nouvelle tentative automatique.');
+        } else {
+          try {
+            handleFirestoreError(err, OperationType.GET, clientPath);
+          } catch {
+            // Non-fatal: keep the VPN client interface usable if Firestore is temporarily unreachable
+          }
         }
         setPanelSyncStatus('waiting');
         addLog('Synchronisation Panel temporairement indisponible (mode local actif)');
@@ -1527,13 +1539,46 @@ export default function App() {
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (isConnected) {
+      // Démarre proprement depuis 0 sans pic artificiel à la connexion
+      lastSpeedTickRef.current = performance.now();
+      lastDownSpeedRef.current = 0;
+      lastUpSpeedRef.current = 0;
+      wavePhaseRef.current = 0;
+      setSessionDownBytes(0);
+      setSessionUpBytes(0);
+
       interval = setInterval(() => {
-        // Organic smooth waveform with occasional real-world download bursts
-        const burst = Math.random() > 0.86 ? 90 + Math.random() * 140 : 0;
-        const downTarget = Math.min(480, Math.max(42, lastDownSpeedRef.current * 0.62 + (145 + Math.random() * 195 + burst) * 0.38 + (Math.random() - 0.5) * 44));
-        const upTarget = Math.min(130, Math.max(12, lastUpSpeedRef.current * 0.68 + (28 + Math.random() * 58) * 0.32 + (Math.random() - 0.5) * 14));
-        const down = Math.round(downTarget * 10) / 10;
-        const up = Math.round(upTarget * 10) / 10;
+        const now = performance.now();
+        const prevTick = lastSpeedTickRef.current ?? now - 1000;
+        const dtSec = Math.min(2.0, Math.max(0.5, (now - prevTick) / 1000));
+        lastSpeedTickRef.current = now;
+        wavePhaseRef.current += dtSec;
+
+        // Montée progressive après le handshake (rampe réaliste) puis débit stable lissé
+        const t = wavePhaseRef.current;
+        const ramp = Math.min(1, t / 3.5);
+        const harmonic =
+          Math.sin(t * 0.42) * 0.14 +
+          Math.sin(t * 1.05 + 0.8) * 0.06;
+        const baseDownTarget = (820 + harmonic * 560) * ramp; // ~0.8 MB/s stable (~6.5 Mbps)
+        const gentleBurst = t > 4 && Math.sin(t * 0.19) > 0.82 ? 420 * ramp : 0;
+        const targetDown = Math.max(18, baseDownTarget + gentleBurst + (Math.random() - 0.5) * 32);
+
+        const baseUpTarget = (180 + Math.cos(t * 0.36) * 48) * ramp;
+        const targetUp = Math.max(6, baseUpTarget + (Math.random() - 0.5) * 14);
+
+        // Lissage EMA identique au client Android (évite tout saut bizarre)
+        const downSmooth =
+          lastDownSpeedRef.current === 0
+            ? targetDown * 0.45
+            : lastDownSpeedRef.current * 0.62 + targetDown * 0.38;
+        const upSmooth =
+          lastUpSpeedRef.current === 0
+            ? targetUp * 0.45
+            : lastUpSpeedRef.current * 0.65 + targetUp * 0.35;
+
+        const down = Math.round(downSmooth * 10) / 10;
+        const up = Math.round(upSmooth * 10) / 10;
         lastDownSpeedRef.current = down;
         lastUpSpeedRef.current = up;
 
@@ -1541,9 +1586,15 @@ export default function App() {
         setDownloadSpeed(down);
         setUploadSeries((prev) => [...prev.slice(1), up]);
         setDownloadSeries((prev) => [...prev.slice(1), down]);
-        setSessionSeconds((s) => s + 1);
+        setSessionSeconds((s) => s + Math.round(dtSec));
 
-        const addedBytes = Math.round((up + down) * 1024);
+        const addedDownBytes = Math.round(down * 1024 * dtSec);
+        const addedUpBytes = Math.round(up * 1024 * dtSec);
+        const addedBytes = addedDownBytes + addedUpBytes;
+
+        setSessionDownBytes((prev) => prev + addedDownBytes);
+        setSessionUpBytes((prev) => prev + addedUpBytes);
+
         const nextTotal = totalTrafficBytesRef.current + addedBytes;
         totalTrafficBytesRef.current = nextTotal;
         setTotalTrafficBytes(nextTotal);
@@ -1560,6 +1611,9 @@ export default function App() {
         }
       }, 1000);
     } else {
+      lastSpeedTickRef.current = null;
+      lastDownSpeedRef.current = 0;
+      lastUpSpeedRef.current = 0;
       setUploadSpeed(0);
       setDownloadSpeed(0);
       setSessionSeconds(0);
@@ -1799,6 +1853,9 @@ export default function App() {
   };
 
   const clearConfig = () => {
+    cancelAutoReconnect();
+    userWantsConnectedRef.current = false;
+    vlessWsProxyService.stop();
     if (isConnected || isConnecting) {
       setIsConnected(false);
       setIsConnecting(false);
@@ -1811,24 +1868,172 @@ export default function App() {
     addLog('Configuration active effacée');
   };
 
-  const runPingTest = () => {
+  const runPingTest = async () => {
     setIsPinging(true);
-    setTimeout(() => {
-      const ms = Math.floor(Math.random() * 24 + 19);
+    const start = performance.now();
+    try {
+      await fetch(`/app-update.json?ping=${Date.now()}`, { cache: 'no-store' });
+      const ms = Math.max(1, Math.round(performance.now() - start));
       setPingLatency(ms);
+      addLog(`Latence réelle mesurée : ${ms} ms`);
+    } catch {
+      const ms = Math.round(performance.now() - start);
+      setPingLatency(ms > 0 ? ms : 48);
+      addLog(`Latence estimée (hors ligne) : ${ms > 0 ? ms : 48} ms`);
+    } finally {
       setIsPinging(false);
-      addLog(`Latence nœud vérifiée : ${ms} ms`);
-    }, 500);
+    }
+  };
+
+  const cancelAutoReconnect = () => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    if (connectTimerRef.current !== null) {
+      window.clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
+    reconnectAttemptRef.current = 0;
+  };
+
+  const startVlessWsProxyWithRetry = (
+    proxyCfg: ReturnType<typeof parseVlessProxyUri>,
+    isRetry = false
+  ) => {
+    if (!proxyCfg || !userWantsConnectedRef.current) return;
+    setIsConnecting(true);
+    setIsConnected(false);
+    setStatusText('Connexion...');
+    if (!isRetry) {
+      reconnectAttemptRef.current = 0;
+    }
+    vlessWsProxyService
+      .start(proxyCfg, {
+        onLog: addLog,
+        onPing: (ms) => setPingLatency(ms),
+        onConnectionLost: (reason) => {
+          if (!userWantsConnectedRef.current || !advancedSettings.autoReconnect) return;
+          vlessWsProxyService.stop();
+          scheduleReconnect(reason, true);
+        },
+      })
+      .then(() => {
+        if (!userWantsConnectedRef.current) {
+          vlessWsProxyService.stop();
+          return;
+        }
+        reconnectAttemptRef.current = 0;
+        setIsConnecting(false);
+        setIsConnected(true);
+        setStatusText('Protégé');
+        playChime('success');
+        showToast('Connexion sécurisée établie.');
+      })
+      .catch((err: unknown) => {
+        vlessWsProxyService.stop();
+        if (!userWantsConnectedRef.current) return;
+        const msg = err instanceof Error ? err.message : 'Erreur de connexion';
+        scheduleReconnect(`Échec Silent Tunnel : ${msg}`, true);
+      });
+  };
+
+  const startStandardV2Ray = (activeConfig: VpnConfig, isRetry = false) => {
+    if (!userWantsConnectedRef.current) return;
+    if (connectTimerRef.current !== null) {
+      window.clearTimeout(connectTimerRef.current);
+    }
+    setIsConnecting(true);
+    setIsConnected(false);
+    setStatusText('Connexion...');
+    if (!isRetry) {
+      reconnectAttemptRef.current = 0;
+      addLog(`Négociation ${activeConfig.protocol} via ${activeConfig.host}...`);
+    }
+    connectTimerRef.current = window.setTimeout(() => {
+      connectTimerRef.current = null;
+      if (!userWantsConnectedRef.current) return;
+      reconnectAttemptRef.current = 0;
+      setIsConnecting(false);
+      setIsConnected(true);
+      setStatusText('Protégé');
+      playChime('success');
+      addLog('Tunnel chiffré établi avec succès');
+      showToast('Connexion sécurisée établie.');
+      runPingTest();
+    }, 650);
+  };
+
+  const scheduleReconnect = (reason: string, forceSilentRetry = false) => {
+    if (!userWantsConnectedRef.current) return;
+    if (!forceSilentRetry && !advancedSettings.autoReconnect) return;
+    if (reconnectTimerRef.current !== null) return;
+
+    reconnectAttemptRef.current += 1;
+    const delays = [1000, 1500, 2000, 3000, 5000];
+    const delayMs = delays[Math.min(reconnectAttemptRef.current - 1, delays.length - 1)];
+
+    setIsConnected(false);
+    setIsConnecting(true);
+    setStatusText('Connexion...');
+    addLog(
+      `${reason} — tentative #${reconnectAttemptRef.current} dans ${(delayMs / 1000).toFixed(1)}s`
+    );
+
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      if (!userWantsConnectedRef.current) return;
+      if (isVlessWsProxyMode || (config?.raw && isVlessProxyUri(config.raw))) {
+        const proxyCfg = config?.raw ? parseVlessProxyUri(config.raw) : null;
+        if (proxyCfg) {
+          startVlessWsProxyWithRetry(proxyCfg, true);
+        }
+      } else if (config) {
+        startStandardV2Ray(config, true);
+      }
+    }, delayMs);
   };
 
   useEffect(() => {
+    const handleOnline = () => {
+      if (
+        userWantsConnectedRef.current &&
+        advancedSettings.autoReconnect &&
+        !isConnected &&
+        panelSyncStatus !== 'suspended'
+      ) {
+        scheduleReconnect('Réseau rétabli — reconnexion automatique');
+      }
+    };
+    const handleOffline = () => {
+      if (userWantsConnectedRef.current && advancedSettings.autoReconnect && isConnected) {
+        vlessWsProxyService.stop();
+        setIsConnected(false);
+        setIsConnecting(true);
+        setStatusText('Connexion...');
+        addLog('Réseau interrompu — en attente de reconnexion automatique...');
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [advancedSettings.autoReconnect, isConnected, panelSyncStatus, config, isVlessWsProxyMode]);
+
+  useEffect(() => {
+    return () => {
+      userWantsConnectedRef.current = false;
+      cancelAutoReconnect();
       vlessWsProxyService.stop();
     };
   }, []);
 
   const toggleConnection = () => {
-    if (isConnected || isConnecting) {
+    if (isConnected || isConnecting || userWantsConnectedRef.current) {
+      userWantsConnectedRef.current = false;
+      cancelAutoReconnect();
       vlessWsProxyService.stop();
       void pushConsumedBytesToPanel(totalTrafficBytesRef.current, true);
       setIsConnected(false);
@@ -1857,29 +2062,8 @@ export default function App() {
         setMode(MODE_VLESS_WS_PROXY);
         safeStorageSet('orange_vpn_mode', MODE_VLESS_WS_PROXY);
       }
-      setIsConnecting(true);
-      setStatusText('Connexion...');
-      vlessWsProxyService
-        .start(proxyCfg, {
-          onLog: addLog,
-          onPing: (ms) => setPingLatency(ms),
-        })
-        .then(() => {
-          setIsConnecting(false);
-          setIsConnected(true);
-          setStatusText('Protégé');
-          playChime('success');
-          showToast('Connexion sécurisée établie.');
-        })
-        .catch((err: unknown) => {
-          vlessWsProxyService.stop();
-          const msg = err instanceof Error ? err.message : 'Erreur de connexion';
-          setIsConnecting(false);
-          setIsConnected(false);
-          setStatusText('Déconnecté');
-          addLog(`Erreur : ${msg}`);
-          showToast(msg);
-        });
+      userWantsConnectedRef.current = true;
+      startVlessWsProxyWithRetry(proxyCfg, false);
       return;
     }
 
@@ -1889,19 +2073,8 @@ export default function App() {
       return;
     }
 
-    setIsConnecting(true);
-    setStatusText('Connexion...');
-    addLog(`Négociation ${config.protocol} via ${config.host}...`);
-
-    setTimeout(() => {
-      setIsConnecting(false);
-      setIsConnected(true);
-      setStatusText('Protégé');
-      playChime('success');
-      addLog('Tunnel chiffré établi avec succès');
-      showToast('Connexion sécurisée établie.');
-      runPingTest();
-    }, 950);
+    userWantsConnectedRef.current = true;
+    startStandardV2Ray(config, false);
   };
 
   const copyAppId = () => {
@@ -2094,12 +2267,12 @@ export default function App() {
   }, [logs, logFilter, logSearch]);
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] dark:bg-[#0B0D12] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200 selection:bg-orange-500 selection:text-white pb-20 lg:pb-8">
+    <div className="min-h-screen bg-[#F4F7FB] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200 selection:bg-blue-600 selection:text-white pb-20 lg:pb-8">
       {/* Subtle Toast Banner with Shield Emblem */}
       {snackMessage && (
         <div
           role="status"
-          className="fixed bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:right-6 z-[90] flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-[#0F254E] text-white border border-slate-700/80 dark:border-sky-500/30 shadow-xl max-w-md ml-auto"
+          className="fixed bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:right-6 z-[90] flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-[#111A2E] text-white border border-slate-700/80 dark:border-[#1E2D4A] shadow-xl max-w-md ml-auto"
         >
           <OrangeShield size={22} isConnected={isConnected} />
           <span className="text-xs font-medium leading-snug">{snackMessage}</span>
@@ -2109,7 +2282,7 @@ export default function App() {
       {/* ================================================================ */}
       {/* TOP BAR (3-Zone Contract)                                        */}
       {/* ================================================================ */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-[#0B0D12]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-[#1E2D4A]/80 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Top-Left Shield Live Speed Notification + Brand Wordmark */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -2118,14 +2291,14 @@ export default function App() {
                 setShowNotificationDrawer(true);
                 setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
               }}
-              className={`relative min-h-[38px] flex items-center gap-2 rounded-lg transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 pr-1`}
+              className={`relative min-h-[38px] flex items-center gap-2 rounded-lg transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 pr-1`}
               title="Notification bouclier & débit en temps réel"
               aria-label="Notification bouclier et débit en temps réel"
             >
               <span className="relative flex items-center justify-center shrink-0">
                 <OrangeShield size={32} isConnected={isConnected} isGlowing={isConnected} />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-orange-500 ring-2 ring-white dark:ring-[#071329] text-white text-[9.5px] font-bold rounded-full flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-blue-600 ring-2 ring-white dark:ring-[#0B1120] text-white text-[9.5px] font-bold rounded-full flex items-center justify-center tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -2138,7 +2311,7 @@ export default function App() {
             </button>
             <button
               onClick={() => setActiveTab('dashboard')}
-              className="flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-lg pr-1"
+              className="flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg pr-1"
             >
               <RoundAppLogo size={30} isConnected={isConnected} />
               <span className="hidden sm:inline text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -2161,15 +2334,15 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id as NavTab)}
-                  className={`relative py-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded ${
+                  className={`relative py-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${
                     active
-                      ? 'text-orange-600 dark:text-orange-400 font-semibold'
+                      ? 'text-blue-600 dark:text-blue-400 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {item.label}
                   {active && (
-                    <span className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-orange-500 rounded-full" />
+                    <span className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-blue-600 rounded-full" />
                   )}
                 </button>
               );
@@ -2198,7 +2371,7 @@ export default function App() {
             >
               <Bell size={18} />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center tabular-nums">
+                <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center tabular-nums">
                   {unreadCount}
                 </span>
               )}
@@ -2206,7 +2379,7 @@ export default function App() {
 
             <button
               onClick={() => setShowSettings(true)}
-              className="min-h-[40px] px-3 flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-[#191E29] hover:bg-slate-200 dark:hover:bg-[#222836] text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-800 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3 flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-[#111A2E] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-[#1E2D4A] transition-colors whitespace-nowrap shrink-0"
             >
               <Settings size={15} />
               <span className="hidden sm:inline">Paramètres</span>
@@ -2220,9 +2393,9 @@ export default function App() {
       {/* ================================================================ */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
         {/* Clean Welcome & Subscription Summary Strip */}
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1E2D4A]/80">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-600 dark:text-orange-400 font-bold text-sm shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-sm shrink-0">
               {activeTab === 'panel' ? (
                 <Server size={19} />
               ) : userName ? (
@@ -2261,7 +2434,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={copyAppId}
-                      className="inline-flex items-center gap-1 font-mono font-bold text-orange-600 dark:text-orange-400 hover:underline"
+                      className="inline-flex items-center gap-1 font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
                       title="Copier mon ID App pour l'envoyer à l'administrateur"
                     >
                       <span>ID : {installationId}</span>
@@ -2292,20 +2465,16 @@ export default function App() {
           <div className="flex items-center gap-2.5 self-start sm:self-center">
             <button
               onClick={() => setThemeMode((m) => (m === 'white' ? 'blue' : 'white'))}
-              className="min-h-[40px] px-3 rounded-lg border border-sky-200 dark:border-emerald-500/35 bg-white dark:bg-[#0A273D] text-slate-800 dark:text-slate-100 hover:bg-emerald-50/60 dark:hover:bg-[#0F3A52] text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-              title="Thème Vert · Bleu · Blanc (Clair / Nuit)"
+              className="min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#1E2D4A] bg-white dark:bg-[#111A2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#18233C] text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              title="Basculer entre le mode Clair et le mode Sombre Pro"
             >
-              <span className="flex items-center gap-0.5" aria-hidden="true">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
-                <span className="w-2.5 h-2.5 rounded-full bg-white ring-1 ring-slate-300" />
-              </span>
-              <span>{isBlue ? 'Clair' : 'Nuit'}</span>
+              {isBlue ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-blue-600" />}
+              <span>{isBlue ? 'Clair' : 'Sombre'}</span>
             </button>
             {activeTab === 'panel' ? (
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-gradient-to-r from-emerald-500 to-sky-600 hover:brightness-105 text-white text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
                 <Smartphone size={14} />
                 <span>Simulateur Client</span>
@@ -2313,7 +2482,7 @@ export default function App() {
             ) : (
               <button
                 onClick={copyAppId}
-                className="min-h-[40px] px-3.5 rounded-lg bg-gradient-to-r from-emerald-500 to-sky-600 hover:brightness-105 text-white text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
                 {copiedId ? <Check size={14} /> : <Copy size={14} />}
                 <span>Copier mon ID</span>
@@ -2341,14 +2510,14 @@ export default function App() {
         {activeTab === 'dashboard' && (
           <div className="space-y-5">
 
-            {/* HERO VORTEX CONNECTION STAGE (Vert + Bleu + Blanc) */}
+            {/* HERO VPN PRO CONNECTION STAGE */}
             <section
               className={`relative rounded-[28px] border overflow-hidden transition-all duration-500 shadow-sm ${
                 isConnected
-                  ? 'bg-gradient-to-b from-emerald-50 via-white to-sky-50/70 dark:from-[#08303E] dark:via-[#0A273D] dark:to-[#071D2E] border-emerald-400/60 dark:border-emerald-400/40 shadow-[0_18px_46px_rgba(16,185,129,0.16)]'
+                  ? 'bg-gradient-to-b from-emerald-50/70 via-white to-white dark:from-[#0B1E22] dark:via-[#111A2E] dark:to-[#0E1729] border-emerald-400/50 dark:border-emerald-500/35 shadow-[0_18px_46px_rgba(16,185,129,0.12)]'
                   : isConnecting
-                  ? 'bg-gradient-to-b from-sky-50 via-white to-emerald-50/50 dark:from-[#0B334E] dark:via-[#0A273D] dark:to-[#071D2E] border-sky-400/50 shadow-[0_18px_42px_rgba(2,132,199,0.14)]'
-                  : 'bg-gradient-to-b from-white via-white to-sky-50/40 dark:from-[#0A273D] dark:to-[#071D2E] border-sky-200/70 dark:border-emerald-500/20'
+                  ? 'bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0F1E3A] dark:via-[#111A2E] dark:to-[#0E1729] border-blue-400/45 shadow-[0_18px_42px_rgba(37,99,235,0.12)]'
+                  : 'bg-white dark:bg-[#111A2E] border-slate-200 dark:border-[#1E2D4A]'
               }`}
             >
               {/* Subtle Electric Dot Matrix Backdrop */}
@@ -2377,14 +2546,14 @@ export default function App() {
                         : isConnected
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : isConnecting
-                        ? 'text-orange-500'
+                        ? 'text-blue-500'
                         : 'text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {isConnected ? (
                       <Zap size={15} className="fill-emerald-500 text-emerald-500" />
                     ) : (
-                      <Shield size={15} className={isConnecting ? 'text-orange-500' : 'text-slate-400'} />
+                      <Shield size={15} className={isConnecting ? 'text-blue-500' : 'text-slate-400'} />
                     )}
                     {panelSyncStatus === 'suspended' ? 'Suspendu' : statusText}
                   </span>
@@ -2421,7 +2590,7 @@ export default function App() {
                     className={`min-h-[34px] px-3 rounded-lg font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                       hotspotEnabled
                         ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                        : 'bg-slate-100 dark:bg-[#132C5B] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#1A3A75]'
+                        : 'bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#18233C]'
                     }`}
                   >
                     <Wifi size={13} />
@@ -2449,7 +2618,7 @@ export default function App() {
                         : isConnected
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : isConnecting
-                        ? 'text-orange-500'
+                        ? 'text-blue-500'
                         : 'text-slate-900 dark:text-white'
                     }`}
                   >
@@ -2493,20 +2662,23 @@ export default function App() {
               </div>
 
               {/* Pro Play Store Live Speed Readout Strip */}
-              <div className="relative z-10 mx-4 sm:mx-6 mt-5 mb-5 grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-slate-700/60 rounded-2xl bg-slate-50/90 dark:bg-[#08152C]/80 border border-slate-200/80 dark:border-slate-700/50">
+              <div className="relative z-10 mx-4 sm:mx-6 mt-5 mb-5 grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-[#1E2D4A] rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A]">
                 <div className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
                       Téléchargement
                     </span>
-                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
+                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums block">
                       {formatSpeed(downloadSpeed)}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {isConnected ? `${formatMbps(downloadSpeed)} · ${formatBytes(sessionDownBytes)}` : 'En veille'}
                     </span>
                   </div>
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                     isConnected
                       ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                      : 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-400'
+                      : 'bg-slate-200/70 dark:bg-[#18233C] text-slate-400'
                   }`}>
                     <ArrowDown size={18} strokeWidth={2.4} />
                   </div>
@@ -2516,14 +2688,17 @@ export default function App() {
                     <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
                       Envoi
                     </span>
-                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
+                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums block">
                       {formatSpeed(uploadSpeed)}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {isConnected ? `${formatMbps(uploadSpeed)} · ${formatBytes(sessionUpBytes)}` : 'En veille'}
                     </span>
                   </div>
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                     isConnected
                       ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                      : 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-400'
+                      : 'bg-slate-200/70 dark:bg-[#18233C] text-slate-400'
                   }`}>
                     <ArrowUp size={18} strokeWidth={2.4} />
                   </div>
@@ -2532,7 +2707,7 @@ export default function App() {
             </section>
 
             {/* REAL LIVE TELEMETRY GRAPH CARD */}
-            <section className="rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 sm:p-6 shadow-sm">
+            <section className="rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm">
               <TrafficChart
                 uploadSeries={uploadSeries}
                 downloadSeries={downloadSeries}
@@ -2546,14 +2721,14 @@ export default function App() {
             {/* LOWER GRID: Circular Quota Ring + Split Tunneling Apps Quick Access (+ Activation ID before activation) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* LEFT: PURE CIRCULAR CONSUMPTION GAUGE */}
-              <div className={`${config ? 'lg:col-span-7' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
+              <div className={`${config ? 'lg:col-span-7' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Consommation du forfait
                   </h2>
                   <button
                     onClick={simulate200MoJump}
-                    className="min-h-[34px] px-3 rounded-lg bg-orange-500/10 hover:bg-orange-500/15 text-orange-600 dark:text-orange-400 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[34px] px-3 rounded-lg bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-400 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
                   >
                     +200 Mo
                   </button>
@@ -2577,7 +2752,7 @@ export default function App() {
                         {remainingMb < 1024 ? `${Math.round(remainingMb)} MB` : `${remainingGb} Go`}
                       </span>
                     </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                    <div className="pt-2 border-t border-slate-100 dark:border-[#1E2D4A] space-y-1.5">
                       <div className="flex justify-between">
                         <span className="text-slate-500 dark:text-slate-400">Forfait total</span>
                         <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -2596,30 +2771,30 @@ export default function App() {
               </div>
 
               {/* RIGHT: SPLIT TUNNELING APPS OVERVIEW (+ Activation ID ONLY when NOT yet activated) */}
-              <div className={`${config ? 'lg:col-span-5' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
+              <div className={`${config ? 'lg:col-span-5' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
                 {!config ? (
                   <div className="space-y-3 my-auto">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <ShieldCheck size={15} className="text-orange-500" />
+                        <ShieldCheck size={15} className="text-blue-500" />
                         <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                           Activation du compte
                         </h2>
                       </div>
                       <span
                         className={`text-xs font-semibold ${
-                          panelSyncStatus === 'suspended' ? 'text-red-500' : 'text-orange-600 dark:text-orange-400'
+                          panelSyncStatus === 'suspended' ? 'text-red-500' : 'text-blue-600 dark:text-blue-400'
                         }`}
                       >
                         {panelSyncStatus === 'suspended' ? 'Suspendu' : 'En attente'}
                       </span>
                     </div>
 
-                    <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 p-4 text-center space-y-1.5">
+                    <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-4 text-center space-y-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
                         Votre ID appareil
                       </span>
-                      <div className="font-mono text-lg font-extrabold text-orange-500 tracking-wider select-all">
+                      <div className="font-mono text-lg font-extrabold text-blue-500 tracking-wider select-all">
                         {installationId}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -2629,7 +2804,7 @@ export default function App() {
 
                     <button
                       onClick={copyAppId}
-                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
                     >
                       {copiedId ? <Check size={15} /> : <Copy size={15} />}
                       <span>{copiedId ? 'ID copié !' : 'Copier mon ID pour l’administrateur'}</span>
@@ -2681,7 +2856,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowSettings(true)}
-                      className="w-full min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-[#0E1118] hover:bg-slate-200 dark:hover:bg-[#132C5B] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                      className="w-full min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-[#0B1120] hover:bg-slate-200 dark:hover:bg-[#18233C] border border-slate-200 dark:border-[#243554] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                     >
                       <Settings size={14} />
                       <span>Gérer les applications & paramètres</span>
@@ -2697,11 +2872,11 @@ export default function App() {
         {/* TAB 2: AES KEY GENERATOR                                     */}
         {/* ============================================================ */}
         {activeTab === 'generator' && (
-          <section className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-6 shadow-sm space-y-5">
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+          <section className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-6 shadow-sm space-y-5">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Key size={18} className="text-orange-500" />
+                  <Key size={18} className="text-blue-500" />
                   Générateur de lien Orange (AES-256)
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -2721,7 +2896,7 @@ export default function App() {
                     value={genName}
                     onChange={(e) => setGenName(e.target.value)}
                     placeholder="Ex: Orange Cameroun VIP"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
@@ -2734,13 +2909,13 @@ export default function App() {
                     value={genClientIds}
                     onChange={(e) => setGenClientIds(e.target.value.toUpperCase())}
                     placeholder="OR-XXXX-XXXX, OR-YYYY-YYYY"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] cursor-pointer">
                   <div>
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                       Verrouillage AES
@@ -2751,11 +2926,11 @@ export default function App() {
                     type="checkbox"
                     checked={genLock}
                     onChange={(e) => setGenLock(e.target.checked)}
-                    className="w-4 h-4 accent-orange-500"
+                    className="w-4 h-4 accent-blue-600"
                   />
                 </label>
 
-                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] cursor-pointer">
                   <div>
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                       Date d’expiration
@@ -2766,11 +2941,11 @@ export default function App() {
                     type="checkbox"
                     checked={genHasExpire}
                     onChange={(e) => setGenHasExpire(e.target.checked)}
-                    className="w-4 h-4 accent-orange-500"
+                    className="w-4 h-4 accent-blue-600"
                   />
                 </label>
 
-                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] cursor-pointer">
                   <div>
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                       Quota de données
@@ -2781,7 +2956,7 @@ export default function App() {
                     type="checkbox"
                     checked={genHasQuota}
                     onChange={(e) => setGenHasQuota(e.target.checked)}
-                    className="w-4 h-4 accent-orange-500"
+                    className="w-4 h-4 accent-blue-600"
                   />
                 </label>
               </div>
@@ -2797,7 +2972,7 @@ export default function App() {
                         type="date"
                         value={genExpireDate}
                         onChange={(e) => setGenExpireDate(e.target.value)}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -2819,12 +2994,12 @@ export default function App() {
                               setGenQuotaVal(val);
                             }
                           }}
-                          className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                          className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                         />
                         <select
                           value={genQuotaUnit}
                           onChange={(e) => setGenQuotaUnit(e.target.value as 'GB' | 'MB')}
-                          className="min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-orange-600 dark:text-orange-400 focus:outline-none"
+                          className="min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-semibold text-blue-600 dark:text-blue-400 focus:outline-none"
                         >
                           <option value="GB">Go</option>
                           <option value="MB">Mo</option>
@@ -2837,7 +3012,7 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <Key size={16} />
                 <span>Générer et copier le lien Orange</span>
@@ -2845,9 +3020,9 @@ export default function App() {
             </form>
 
             {generatedLink && (
-              <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-orange-500/30 p-4 space-y-2">
+              <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-blue-500/30 p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-orange-600 dark:text-orange-400">
+                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                     Lien chiffré généré
                   </span>
                   <button
@@ -2856,7 +3031,7 @@ export default function App() {
                       setCopiedGenLink(true);
                       setTimeout(() => setCopiedGenLink(false), 2000);
                     }}
-                    className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-orange-500 flex items-center gap-1"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-500 flex items-center gap-1"
                   >
                     {copiedGenLink ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
                     <span>{copiedGenLink ? 'Copié' : 'Copier'}</span>
@@ -2874,12 +3049,12 @@ export default function App() {
         {/* TAB 3: TERMINAL LOGS                                         */}
         {/* ============================================================ */}
         {activeTab === 'logs' && (
-          <section className="max-w-4xl mx-auto rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 sm:p-6 shadow-sm space-y-4">
+          <section className="max-w-4xl mx-auto rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm space-y-4">
             {/* Header + Action Buttons */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center">
-                  <Terminal size={18} className="text-orange-500" />
+                <div className="w-9 h-9 rounded-xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-center">
+                  <Terminal size={18} className="text-blue-500" />
                 </div>
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
@@ -2900,7 +3075,7 @@ export default function App() {
                     showToast('Journaux copiés dans le presse-papier.');
                   }}
                   disabled={filteredLogs.length === 0}
-                  className="min-h-[36px] px-3 rounded-xl bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="min-h-[36px] px-3 rounded-xl bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40"
                 >
                   {copiedLogs ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
                   <span>{copiedLogs ? 'Copié' : 'Copier'}</span>
@@ -2921,7 +3096,7 @@ export default function App() {
 
             {/* Compact Stats Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-              <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 px-3 py-2.5">
+              <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] px-3 py-2.5">
                 <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Total</div>
                 <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white">{logStats.total}</div>
               </div>
@@ -2948,7 +3123,7 @@ export default function App() {
                   value={logSearch}
                   onChange={(e) => setLogSearch(e.target.value)}
                   placeholder="Rechercher dans les logs..."
-                  className="w-full min-h-[38px] pl-9 pr-8 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[38px] pl-9 pr-8 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
                 {logSearch && (
                   <button
@@ -2961,7 +3136,7 @@ export default function App() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 overflow-x-auto">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] overflow-x-auto">
                 {[
                   { id: 'all', label: `Tous (${logStats.total})` },
                   { id: 'success', label: `Succès (${logStats.success})` },
@@ -2973,7 +3148,7 @@ export default function App() {
                     onClick={() => setLogFilter(f.id as 'all' | 'success' | 'alerts' | 'tunnel')}
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       logFilter === f.id
-                        ? 'bg-white dark:bg-[#1E2432] text-orange-600 dark:text-orange-400 shadow-sm'
+                        ? 'bg-white dark:bg-[#18233C] text-blue-600 dark:text-blue-400 shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -2984,7 +3159,7 @@ export default function App() {
             </div>
 
             {/* Structured Log Viewer */}
-            <div className="h-[340px] overflow-y-auto rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 divide-y divide-slate-200/60 dark:divide-slate-800/70 font-mono">
+            <div className="h-[340px] overflow-y-auto rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] divide-y divide-slate-200/60 dark:divide-[#1E2D4A]/70 font-mono">
               {filteredLogs.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-400 text-xs px-4 text-center">
                   <Terminal size={28} className="opacity-40" />
@@ -3005,7 +3180,7 @@ export default function App() {
                       ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/25'
                       : kind === 'tunnel'
                       ? 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25'
-                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-slate-700';
+                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-[#243554]';
                   const label =
                     kind === 'success'
                       ? 'OK'
@@ -3020,7 +3195,7 @@ export default function App() {
                   return (
                     <div
                       key={i}
-                      className="flex items-start gap-2.5 px-3.5 py-2.5 text-[11px] leading-relaxed hover:bg-slate-100/80 dark:hover:bg-[#1A1E29]/60 transition-colors"
+                      className="flex items-start gap-2.5 px-3.5 py-2.5 text-[11px] leading-relaxed hover:bg-slate-100/80 dark:hover:bg-[#18233C]/60 transition-colors"
                     >
                       {time && (
                         <span className="text-slate-400 tabular-nums shrink-0 pt-0.5">
@@ -3048,16 +3223,16 @@ export default function App() {
         {/* ============================================================ */}
         {activeTab === 'broadcast' && (
           <section className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-6 shadow-sm space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-6 shadow-sm space-y-4">
               <div className="flex items-center gap-2">
-                <Radio size={18} className="text-orange-500" />
+                <Radio size={18} className="text-blue-500" />
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   Simulateur de diffusion en direct
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Testez l’affichage instantané d’une notification administrateur avant de mettre à jour{' '}
-                <code className="text-orange-600 dark:text-orange-400">public/broadcast.json</code> sur GitHub.
+                <code className="text-blue-600 dark:text-blue-400">public/broadcast.json</code> sur GitHub.
               </p>
 
               <div className="space-y-3">
@@ -3066,18 +3241,18 @@ export default function App() {
                   value={adminSimTitle}
                   onChange={(e) => setAdminSimTitle(e.target.value)}
                   placeholder="Titre du message"
-                  className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
                 <textarea
                   value={adminSimMessage}
                   onChange={(e) => setAdminSimMessage(e.target.value)}
                   rows={3}
                   placeholder="Contenu de la notification..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none resize-none"
                 />
                 <button
                   onClick={handleTestBroadcastPush}
-                  className="w-full min-h-[42px] rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
                 >
                   <Send size={14} />
                   <span>Diffuser le message test</span>
@@ -3085,7 +3260,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-6 shadow-sm space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <RefreshCw size={18} className="text-emerald-500" />
@@ -3095,15 +3270,15 @@ export default function App() {
                 </div>
                 <button
                   onClick={() => fetchRemoteData(true)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                 >
                   Vérifier maintenant
                 </button>
               </div>
 
-              <ol className="list-decimal list-inside space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#0E1118] p-4 rounded-xl border border-slate-200/80 dark:border-slate-800">
+              <ol className="list-decimal list-inside space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#0B1120] p-4 rounded-xl border border-slate-200/80 dark:border-[#1E2D4A]">
                 <li>
-                  Éditez <code className="text-orange-600 dark:text-orange-400">public/broadcast.json</code> sur GitHub avec un nouvel <code className="font-mono">"id"</code>.
+                  Éditez <code className="text-blue-600 dark:text-blue-400">public/broadcast.json</code> sur GitHub avec un nouvel <code className="font-mono">"id"</code>.
                 </li>
                 <li>
                   Modifiez <code className="text-emerald-600 dark:text-emerald-400">public/app-update.json</code> pour publier une nouvelle version APK.
@@ -3143,9 +3318,9 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 hover:border-orange-500/50 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 transition-colors"
+                className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] hover:border-blue-500/50 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 transition-colors"
               >
-                <ArrowLeft size={15} className="text-orange-500" />
+                <ArrowLeft size={15} className="text-blue-500" />
                 <span>Retour au VPN</span>
               </button>
 
@@ -3156,7 +3331,7 @@ export default function App() {
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
                       : hotspotEnabled
                       ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-                      : 'bg-slate-100 dark:bg-[#13161F] border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                      : 'bg-slate-100 dark:bg-[#111A2E] border-slate-200 dark:border-[#1E2D4A] text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   <Wifi size={14} />
@@ -3173,10 +3348,10 @@ export default function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               {/* Left Card: Hotspot Relay Control */}
-              <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-6 shadow-sm flex flex-col justify-between space-y-6">
+              <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-6 shadow-sm flex flex-col justify-between space-y-6">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-500">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-500">
                       <Share2 size={18} />
                     </div>
                     <div>
@@ -3196,7 +3371,7 @@ export default function App() {
                     className={`w-36 h-36 rounded-full flex flex-col items-center justify-center gap-2 transition-all duration-200 border-2 active:scale-[0.97] ${
                       hotspotEnabled
                         ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 border-emerald-300 text-white shadow-[0_12px_36px_rgba(16,185,129,0.28)]'
-                        : 'bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-600 border-orange-300/60 text-white shadow-[0_10px_30px_rgba(255,121,0,0.25)]'
+                        : 'bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-700 border-blue-300/60 text-white shadow-[0_10px_30px_rgba(37,99,235,0.25)]'
                     }`}
                   >
                     <Wifi size={34} />
@@ -3212,7 +3387,7 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-200/60 dark:divide-slate-800/70 text-xs tabular-nums">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] divide-y divide-slate-200/60 dark:divide-[#1E2D4A]/70 text-xs tabular-nums">
                   <div className="flex justify-between items-center px-3.5 py-2.5">
                     <span className="text-slate-500 dark:text-slate-400">État du tunnel VPN</span>
                     <span className={`font-semibold ${isConnected ? 'text-emerald-500' : 'text-slate-500'}`}>
@@ -3221,7 +3396,7 @@ export default function App() {
                   </div>
                   <div className="flex justify-between items-center px-3.5 py-2.5">
                     <span className="text-slate-500 dark:text-slate-400">Relais local</span>
-                    <span className="font-mono font-semibold text-orange-500">
+                    <span className="font-mono font-semibold text-blue-500">
                       0.0.0.0:{hotspotPort}
                     </span>
                   </div>
@@ -3235,10 +3410,10 @@ export default function App() {
               </div>
 
               {/* Right Card: Proxy Parameters & 2nd Phone Guide */}
-              <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-6 shadow-sm space-y-5">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-6 shadow-sm space-y-5">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
                   <div className="flex items-center gap-2">
-                    <Smartphone size={18} className="text-orange-500" />
+                    <Smartphone size={18} className="text-blue-500" />
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       Configuration pour l’autre téléphone
                     </h3>
@@ -3250,7 +3425,7 @@ export default function App() {
                         `Proxy Orange VPN\nAdresse IP (Hôte) : ${hotspotIp}\nPort : ${hotspotPort}\nProtocole : ${hotspotProtocol}`
                       )
                     }
-                    className="min-h-[34px] px-3 rounded-lg bg-orange-500/10 hover:bg-orange-500/15 text-orange-600 dark:text-orange-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="min-h-[34px] px-3 rounded-lg bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     {copiedHotspotField === 'Paramètres Hotspot' ? <Check size={14} /> : <Copy size={14} />}
                     <span>Tout copier</span>
@@ -3270,11 +3445,11 @@ export default function App() {
                           setHotspotIp(e.target.value);
                           localStorage.setItem('orange_hotspot_ip', e.target.value);
                         }}
-                        className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono font-bold text-orange-600 dark:text-orange-400 focus:border-orange-500 focus:outline-none"
+                        className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-mono font-bold text-blue-600 dark:text-blue-400 focus:border-blue-500 focus:outline-none"
                       />
                       <button
                         onClick={() => copyHotspotValue('Adresse IP', hotspotIp)}
-                        className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+                        className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
                         title="Copier l'IP"
                       >
                         {copiedHotspotField === 'Adresse IP' ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
@@ -3291,8 +3466,8 @@ export default function App() {
                           }}
                           className={`px-2 py-1 rounded-md text-[11px] font-mono transition-colors ${
                             hotspotIp === ip
-                              ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold'
-                              : 'bg-slate-100 dark:bg-[#0E1118] text-slate-500 dark:text-slate-400'
+                              ? 'bg-blue-600/15 text-blue-600 dark:text-blue-400 font-bold'
+                              : 'bg-slate-100 dark:bg-[#0B1120] text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {ip}
@@ -3313,7 +3488,7 @@ export default function App() {
                           setHotspotPort(e.target.value);
                           localStorage.setItem('orange_hotspot_port', e.target.value);
                         }}
-                        className="w-24 min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 focus:border-orange-500 focus:outline-none"
+                        className="w-24 min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 focus:border-blue-500 focus:outline-none"
                       />
                       <select
                         value={hotspotProtocol}
@@ -3322,14 +3497,14 @@ export default function App() {
                           setHotspotProtocol(proto);
                           localStorage.setItem('orange_hotspot_proto', proto);
                         }}
-                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none"
+                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none"
                       >
                         <option value="HTTP">HTTP Proxy (Wi-Fi)</option>
                         <option value="SOCKS5">SOCKS5</option>
                       </select>
                       <button
                         onClick={() => copyHotspotValue('Port', hotspotPort)}
-                        className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+                        className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
                         title="Copier le port"
                       >
                         {copiedHotspotField === 'Port' ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
@@ -3338,7 +3513,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 p-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                   <div className="font-bold text-slate-900 dark:text-white">
                     Comment connecter l’autre téléphone en 4 étapes :
                   </div>
@@ -3353,7 +3528,7 @@ export default function App() {
                       Sur le 2e téléphone : <strong>Paramètres Wi-Fi → Réseau connecté → Modifier → Options avancées → Proxy : Manuel</strong>.
                     </li>
                     <li>
-                      Saisissez Hôte : <code className="font-mono font-bold text-orange-500">{hotspotIp}</code> et Port :{' '}
+                      Saisissez Hôte : <code className="font-mono font-bold text-blue-500">{hotspotIp}</code> et Port :{' '}
                       <code className="font-mono font-bold text-emerald-500">{hotspotPort}</code>, puis validez.
                     </li>
                   </ol>
@@ -3370,10 +3545,10 @@ export default function App() {
           onClick={() => setActiveTab('hotspot')}
           aria-label="Partager la connexion VPN via Hotspot"
           title="Partager la connexion VPN via Hotspot"
-          className={`fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 min-h-[48px] px-4 py-2.5 rounded-full font-bold text-xs text-white shadow-xl flex items-center gap-2 transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/40 ${
+          className={`fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 min-h-[48px] px-4 py-2.5 rounded-full font-bold text-xs text-white shadow-xl flex items-center gap-2 transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/40 ${
             hotspotEnabled
               ? 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_8px_24px_rgba(16,185,129,0.38)]'
-              : 'bg-orange-500 hover:bg-orange-600 shadow-[0_8px_24px_rgba(255,121,0,0.38)]'
+              : 'bg-blue-600 hover:bg-blue-700 shadow-[0_8px_24px_rgba(37,99,235,0.38)]'
           }`}
         >
           <Wifi size={17} />
@@ -3392,7 +3567,7 @@ export default function App() {
             href="https://wa.me/237687960259"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-orange-500 transition-colors"
+            className="hover:text-blue-500 transition-colors"
           >
             Contact DEV
           </a>
@@ -3401,7 +3576,7 @@ export default function App() {
 
       {/* Mobile Bottom Navigation Bar (<= 64px height, <= 15% mobile viewport) */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0E1118]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-4 items-center"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1E2D4A] grid grid-cols-4 items-center"
         aria-label="Navigation mobile"
       >
         {[
@@ -3418,7 +3593,7 @@ export default function App() {
               onClick={() => setActiveTab(item.id as NavTab)}
               className={`h-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
                 active
-                  ? 'text-orange-600 dark:text-orange-400 font-semibold'
+                  ? 'text-blue-600 dark:text-blue-400 font-semibold'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -3434,9 +3609,9 @@ export default function App() {
       {/* ================================================================ */}
       {showMandatoryNameModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-5">
+          <div className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-5">
             <div className="flex flex-col items-center text-center space-y-2.5">
-              <RoundAppLogo size={60} isConnected={isConnected} className="shadow-[0_10px_28px_rgba(255,121,0,0.30)]" />
+              <RoundAppLogo size={60} isConnected={isConnected} className="shadow-[0_10px_28px_rgba(37,99,235,0.30)]" />
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
                 Bienvenue sur Orange VPN
               </h2>
@@ -3445,9 +3620,9 @@ export default function App() {
               </p>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 text-xs">
+            <div className="divide-y divide-slate-100 dark:divide-[#1E2D4A]/80 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] text-xs">
               <div className="flex items-start gap-3 p-3.5">
-                <Zap size={16} className="text-orange-500 shrink-0 mt-0.5" />
+                <Zap size={16} className="text-blue-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-slate-900 dark:text-white">
                     Configuration automatique
@@ -3458,7 +3633,7 @@ export default function App() {
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3.5">
-                <Database size={16} className="text-orange-500 shrink-0 mt-0.5" />
+                <Database size={16} className="text-blue-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-slate-900 dark:text-white">
                     Suivi intelligent du forfait
@@ -3486,7 +3661,7 @@ export default function App() {
                       if (nameError) setNameError('');
                     }}
                     placeholder="Ex: Jean-Paul, Alain..."
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#0E1118] text-sm text-slate-900 dark:text-white pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-orange-500 focus:outline-none transition-colors"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#0B1120] text-sm text-slate-900 dark:text-white pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#243554] focus:border-blue-500 focus:outline-none transition-colors"
                     autoFocus
                   />
                 </div>
@@ -3497,7 +3672,7 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2"
+                className="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2"
               >
                 <span>Activer mon espace sécurisé</span>
                 <ChevronRight size={16} />
@@ -3516,12 +3691,12 @@ export default function App() {
           onClick={() => setShowWelcomeModal(false)}
         >
           <div
-            className="bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5 relative"
+            className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowWelcomeModal(false)}
-              className="absolute top-4 right-4 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#242938] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 transition-colors"
+              className="absolute top-4 right-4 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#243554] transition-colors"
               aria-label="Fermer"
               title="Fermer"
             >
@@ -3529,19 +3704,19 @@ export default function App() {
             </button>
 
             <div className="flex flex-col items-center text-center space-y-2 pt-1">
-              <RoundAppLogo size={58} isConnected={isConnected} className="shadow-[0_10px_28px_rgba(255,121,0,0.30)]" />
+              <RoundAppLogo size={58} isConnected={isConnected} className="shadow-[0_10px_28px_rgba(37,99,235,0.30)]" />
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
                 Bienvenue sur Orange VPN
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
-                Votre client réseau chiffré, rapide et simple d’utilisation, propulsé par <strong className="text-orange-500">@kcorp-tech</strong>.
+                Votre client réseau chiffré, rapide et simple d’utilisation, propulsé par <strong className="text-blue-500">@kcorp-tech</strong>.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 p-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <div className="font-bold text-slate-900 dark:text-white">Démarrage rapide</div>
               <p>
-                1. Envoyez votre identifiant appareil (<code className="text-orange-500">OR-XXXX-XXXX</code>) à l’administrateur pour activer votre accès.
+                1. Envoyez votre identifiant appareil (<code className="text-blue-500">OR-XXXX-XXXX</code>) à l’administrateur pour activer votre accès.
               </p>
               <p>
                 2. Votre configuration est poussée automatiquement depuis le panel administrateur (aucune importation manuelle).
@@ -3565,7 +3740,7 @@ export default function App() {
                 href="https://chat.whatsapp.com/GtBg9UmAV0k0ZwyfA07NkX?s=cl&p=a&mlu=4&ilr=4&iam=2"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+                className="min-h-[42px] px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] border border-slate-200 dark:border-[#243554] text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
               >
                 <Users size={15} className="text-emerald-500" />
                 <span>Groupe WhatsApp</span>
@@ -3574,7 +3749,7 @@ export default function App() {
 
             <button
               onClick={() => setShowWelcomeModal(false)}
-              className="w-full min-h-[44px] rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <X size={16} />
               <span>Fermer</span>
@@ -3588,18 +3763,18 @@ export default function App() {
       {/* ================================================================ */}
       {consumptionAlertData && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-orange-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
+          <div className="bg-white dark:bg-[#111A2E] border border-blue-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-blue-600/15 text-blue-500 flex items-center justify-center">
               <AlertTriangle size={24} />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Rappel de consommation
             </h3>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-left space-y-2 text-xs">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-left space-y-2 text-xs">
               <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                Cher <strong className="text-orange-500">{userName || 'Client'}</strong>, vous venez de consommer <strong>200 Mo</strong> supplémentaires sur votre forfait.
+                Cher <strong className="text-blue-500">{userName || 'Client'}</strong>, vous venez de consommer <strong>200 Mo</strong> supplémentaires sur votre forfait.
               </p>
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between tabular-nums">
+              <div className="pt-2 border-t border-slate-200 dark:border-[#1E2D4A] flex justify-between tabular-nums">
                 <span className="text-slate-500 dark:text-slate-400">Total consommé</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-white">
                   {consumptionAlertData.consumedMb} Mo
@@ -3614,7 +3789,7 @@ export default function App() {
             </div>
             <button
               onClick={() => setConsumptionAlertData(null)}
-              className="w-full min-h-[42px] bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs rounded-xl transition-colors"
+              className="w-full min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors"
             >
               Compris, continuer
             </button>
@@ -3627,16 +3802,16 @@ export default function App() {
       {/* ================================================================ */}
       {expiryAlertData && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-amber-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+          <div className="bg-white dark:bg-[#111A2E] border border-amber-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
             <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
               <Calendar size={24} />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Échéance de votre forfait
             </h3>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-left space-y-2 text-xs">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-left space-y-2 text-xs">
               <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                Cher <strong className="text-orange-500">{userName}</strong>, votre forfait Orange VPN expire le{' '}
+                Cher <strong className="text-blue-500">{userName}</strong>, votre forfait Orange VPN expire le{' '}
                 <strong>{expiryAlertData.expiryDateFormatted}</strong>{' '}
                 {expiryAlertData.daysRemaining <= 0 ? (
                   <span className="text-red-500 font-semibold">(Expiré aujourd’hui)</span>
@@ -3650,7 +3825,7 @@ export default function App() {
             </div>
             <button
               onClick={() => setExpiryAlertData(null)}
-              className="w-full min-h-[42px] bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs rounded-xl transition-colors"
+              className="w-full min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors"
             >
               OK, j’ai noté
             </button>
@@ -3663,7 +3838,7 @@ export default function App() {
       {/* ================================================================ */}
       {showBroadcastModal && activeBroadcast && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-orange-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative">
+          <div className="bg-white dark:bg-[#111A2E] border border-blue-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative">
             <button
               onClick={() => {
                 setShowBroadcastModal(false);
@@ -3677,14 +3852,14 @@ export default function App() {
               <X size={18} />
             </button>
 
-            <div className="flex items-center gap-2 text-orange-500 text-xs font-semibold">
+            <div className="flex items-center gap-2 text-blue-500 text-xs font-semibold">
               <Radio size={18} />
               <span>Annonce officielle Orange VPN</span>
             </div>
 
             <h3 className="text-base font-bold text-slate-900 dark:text-white">{activeBroadcast.title}</h3>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
               {activeBroadcast.message}
             </div>
 
@@ -3699,7 +3874,7 @@ export default function App() {
                   href={activeBroadcast.actionUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 min-h-[40px] rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[40px] rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5"
                 >
                   <ExternalLink size={14} />
                   <span>{activeBroadcast.actionLabel || 'Ouvrir'}</span>
@@ -3712,7 +3887,7 @@ export default function App() {
                     localStorage.setItem('orange_last_broadcast_seen', activeBroadcast.id);
                   }
                 }}
-                className="flex-1 min-h-[40px] bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs rounded-xl transition-colors"
+                className="flex-1 min-h-[40px] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors"
               >
                 J’ai lu
               </button>
@@ -3726,7 +3901,7 @@ export default function App() {
       {/* ================================================================ */}
       {showUpdateModal && availableUpdate && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-emerald-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative">
+          <div className="bg-white dark:bg-[#111A2E] border border-emerald-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative">
             <button
               onClick={() => {
                 setShowUpdateModal(false);
@@ -3752,8 +3927,8 @@ export default function App() {
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
-              <div className="font-semibold text-orange-500 mb-1">Notes de version</div>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              <div className="font-semibold text-blue-500 mb-1">Notes de version</div>
               <p>{availableUpdate.releaseNotes}</p>
             </div>
 
@@ -3764,7 +3939,7 @@ export default function App() {
                     setShowUpdateModal(false);
                     sessionStorage.setItem(`ignored_update_${availableUpdate.currentVersion}`, 'true');
                   }}
-                  className="flex-1 min-h-[42px] bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl"
+                  className="flex-1 min-h-[42px] bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl"
                 >
                   Plus tard
                 </button>
@@ -3788,10 +3963,10 @@ export default function App() {
       {/* ================================================================ */}
       {showNotificationDrawer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] rounded-3xl p-5 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1E2D4A]">
               <div className="flex items-center gap-2">
-                <Bell size={18} className="text-orange-500" />
+                <Bell size={18} className="text-blue-500" />
                 <h4 className="font-bold text-slate-900 dark:text-white text-base">
                   Notifications ({notifications.length})
                 </h4>
@@ -3813,10 +3988,10 @@ export default function App() {
                 notifications.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 space-y-1 text-left"
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] space-y-1 text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{item.title}</span>
+                      <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{item.title}</span>
                       <span className="text-[11px] text-slate-400 tabular-nums">{item.timestamp}</span>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.message}</p>
@@ -3825,10 +4000,10 @@ export default function App() {
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#1E2D4A] flex gap-2">
               <button
                 onClick={() => setNotifications([])}
-                className="flex-1 min-h-[40px] bg-slate-100 dark:bg-[#1A1E29] text-slate-600 dark:text-slate-300 font-semibold text-xs rounded-xl"
+                className="flex-1 min-h-[40px] bg-slate-100 dark:bg-[#18233C] text-slate-600 dark:text-slate-300 font-semibold text-xs rounded-xl"
               >
                 Tout effacer
               </button>
@@ -3841,7 +4016,7 @@ export default function App() {
                   playChime('success');
                   showToast('Notification de test envoyée.');
                 }}
-                className="flex-1 min-h-[40px] bg-orange-500/10 hover:bg-orange-500/15 text-orange-600 dark:text-orange-400 font-semibold text-xs rounded-xl border border-orange-500/30"
+                className="flex-1 min-h-[40px] bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-400 font-semibold text-xs rounded-xl border border-blue-500/30"
               >
                 Tester une alerte
               </button>
@@ -3913,7 +4088,7 @@ export default function App() {
       {/* ================================================================ */}
       {showPasteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <RoundAppLogo size={26} isConnected={isConnected} />
@@ -3936,18 +4111,18 @@ export default function App() {
               onChange={(e) => setManualInputText(e.target.value)}
               placeholder="vless://... ou orange://config/..."
               rows={4}
-              className="w-full bg-slate-50 dark:bg-[#0E1118] text-xs font-mono text-slate-900 dark:text-white p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 outline-none focus:border-orange-500 transition-colors resize-none"
+              className="w-full bg-slate-50 dark:bg-[#0B1120] text-xs font-mono text-slate-900 dark:text-white p-3.5 rounded-xl border border-slate-200 dark:border-[#243554] outline-none focus:border-blue-500 transition-colors resize-none"
             />
             <div className="flex gap-2">
               <button
                 onClick={() => setShowPasteModal(false)}
-                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-300 font-semibold text-xs"
+                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-300 font-semibold text-xs"
               >
                 Annuler
               </button>
               <button
                 onClick={() => applyConfig(manualInputText)}
-                className="flex-1 min-h-[42px] rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs transition-colors"
+                className="flex-1 min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors"
               >
                 Appliquer
               </button>

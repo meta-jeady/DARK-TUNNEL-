@@ -817,8 +817,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
   // Auth Gate
   if (!authReady || checkingAdmin) {
     return (
-      <div className="max-w-md mx-auto rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
-        <RefreshCw size={28} className="mx-auto text-orange-500 animate-spin" />
+      <div className="max-w-md mx-auto rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] p-8 text-center space-y-4">
+        <RefreshCw size={28} className="mx-auto text-blue-500 animate-spin" />
         <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
           Vérification de la session administrateur VPS...
         </p>
@@ -828,8 +828,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 p-7 shadow-sm space-y-6 text-center">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-orange-500/15 border border-orange-500/30 text-orange-500 flex items-center justify-center">
+      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] p-7 shadow-sm space-y-6 text-center">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-600/15 border border-blue-500/30 text-blue-500 flex items-center justify-center">
           <Server size={26} />
         </div>
         <div className="space-y-2">
@@ -841,12 +841,12 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 p-4 text-left space-y-2 text-xs text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-4 text-left space-y-2 text-xs text-slate-600 dark:text-slate-300">
           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Zap size={14} className="text-orange-500" />
+            <Zap size={14} className="text-blue-500" />
             Fonctionnement VPS Temps Réel :
           </div>
-          <p>1. L’utilisateur vous envoie son ID App (<code className="font-mono text-orange-500">OR-XXXX-XXXX</code>).</p>
+          <p>1. L’utilisateur vous envoie son ID App (<code className="font-mono text-blue-500">OR-XXXX-XXXX</code>).</p>
           <p>2. Vous ajoutez son ID, son nom et son forfait en Go ou MB dans ce Panel.</p>
           <p>3. La configuration VLESS apparaît automatiquement dans son APK Android.</p>
         </div>
@@ -861,16 +861,16 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           <button
             onClick={handleGoogleSignIn}
             disabled={signingIn}
-            className="w-full min-h-[46px] rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
+            className="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
           >
             <LogIn size={17} />
             <span>{signingIn ? 'Connexion en cours...' : 'Se connecter au Panel Admin'}</span>
           </button>
           <button
             onClick={onJumpToClientSimulator}
-            className="w-full min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-slate-700 dark:text-slate-300 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-700 dark:text-slate-300 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
           >
-            <Smartphone size={15} className="text-orange-500" />
+            <Smartphone size={15} className="text-blue-500" />
             <span>Ouvrir l’Aperçu App Client (sans connexion admin)</span>
           </button>
         </div>
@@ -880,7 +880,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
   if (!isAdminVerified) {
     return (
-      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#13161F] border border-red-500/30 p-7 text-center space-y-4">
+      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#111A2E] border border-red-500/30 p-7 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center">
           <Lock size={22} />
         </div>
@@ -894,7 +894,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           ) : (
             <>
               n’est pas autorisé à administrer le serveur VPS Orange VPN. Connectez-vous avec{' '}
-              <span className="font-mono text-orange-500">{ADMIN_EMAILS.join(' ou ')}</span>.
+              <span className="font-mono text-blue-500">{ADMIN_EMAILS.join(' ou ')}</span>.
             </>
           )}
         </p>
@@ -907,7 +907,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           <button
             onClick={handleGoogleSignIn}
             disabled={signingIn}
-            className="min-h-[42px] px-4 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2"
+            className="min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2"
           >
             <LogIn size={15} />
             <span>{signingIn ? 'Ouverture...' : 'Changer de compte'}</span>
@@ -916,13 +916,13 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
             onClick={async () => {
               await signOut(auth);
             }}
-            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
           >
             Se déconnecter
           </button>
           <button
             onClick={onJumpToClientSimulator}
-            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
           >
             Voir l’App Client
           </button>
@@ -933,7 +933,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
   if (firestoreAccessError) {
     return (
-      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#13161F] border border-red-500/30 p-7 text-center space-y-4">
+      <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#111A2E] border border-red-500/30 p-7 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center">
           <Lock size={22} />
         </div>
@@ -957,7 +957,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           <button
             onClick={handleGoogleSignIn}
             disabled={signingIn}
-            className="min-h-[42px] px-4 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2"
+            className="min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2"
           >
             <LogIn size={15} />
             <span>{signingIn ? 'Ouverture...' : 'Changer de compte'}</span>
@@ -967,13 +967,13 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               setFirestoreAccessError('');
               await signOut(auth);
             }}
-            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
           >
             Se déconnecter
           </button>
           <button
             onClick={onJumpToClientSimulator}
-            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+            className="min-h-[42px] px-4 rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 text-xs font-semibold"
           >
             Voir l’App Client
           </button>
@@ -986,19 +986,19 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
     <div className="space-y-6">
       {/* VPS KPI Row & Admin Session Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-4 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Clients totaux</span>
             <div className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">
               {stats.total}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center">
             <Users size={19} />
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-4 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tunnels actifs</span>
             <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
@@ -1010,7 +1010,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-4 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Suspendus</span>
             <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">
@@ -1022,7 +1022,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 space-y-2">
+        <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Volume consommé</span>
@@ -1033,13 +1033,13 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 </span>
               </div>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center shrink-0">
               <Database size={19} />
             </div>
           </div>
           <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-orange-500 to-red-500 transition-all duration-500 ease-out"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-blue-500 to-red-500 transition-all duration-500 ease-out"
               style={{ width: `${stats.globalPct > 0 ? Math.max(2, stats.globalPct) : 0}%` }}
             />
           </div>
@@ -1053,11 +1053,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           {/* Card 1: Provision New Client */}
           <form
             onSubmit={handleCreateOrPushClient}
-            className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 shadow-sm space-y-4"
+            className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 shadow-sm space-y-4"
           >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2">
-                <UserPlus size={18} className="text-orange-500" />
+                <UserPlus size={18} className="text-blue-500" />
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Ajouter un client (Temps réel)
@@ -1071,7 +1071,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 type="button"
                 onClick={() => signOut(auth)}
                 title={`Déconnecter ${user.email}`}
-                className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5"
+                className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5"
               >
                 <LogOut size={13} />
                 <span>Admin</span>
@@ -1100,8 +1100,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   }}
                   className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                     clientModeInput === 'vless-ws-proxy'
-                      ? 'bg-orange-500 border-orange-500 text-white shadow-sm'
-                      : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/40'
+                      ? 'bg-blue-600 border-blue-500 text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-[#0B1120] border-slate-200 dark:border-[#1E2D4A] text-slate-700 dark:text-slate-300 hover:border-blue-500/40'
                   }`}
                 >
                   VLess • WS Proxy
@@ -1116,8 +1116,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   }}
                   className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                     clientModeInput === 'vless'
-                      ? 'bg-orange-500 border-orange-500 text-white shadow-sm'
-                      : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/40'
+                      ? 'bg-blue-600 border-blue-500 text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-[#0B1120] border-slate-200 dark:border-[#1E2D4A] text-slate-700 dark:text-slate-300 hover:border-blue-500/40'
                   }`}
                 >
                   VLESS / VMess
@@ -1138,7 +1138,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setClientIdInput(simulatorAppId)}
-                  className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline"
+                  className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   Utiliser ID du Simulateur ({simulatorAppId})
                 </button>
@@ -1149,7 +1149,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 value={clientIdInput}
                 onChange={(e) => setClientIdInput(e.target.value.toUpperCase())}
                 placeholder="Ex: OR-7K9P-3M2X"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-orange-600 dark:text-orange-400 placeholder:text-slate-400 placeholder:font-normal focus:border-orange-500 focus:outline-none"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono font-bold text-blue-600 dark:text-blue-400 placeholder:text-slate-400 placeholder:font-normal focus:border-blue-500 focus:outline-none"
               />
             </div>
 
@@ -1164,7 +1164,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   value={clientNameInput}
                   onChange={(e) => setClientNameInput(e.target.value)}
                   placeholder="Ex: Jean-Paul"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -1173,7 +1173,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Forfait ({quotaUnitInput})
                   </label>
-                  <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 p-0.5">
+                  <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] p-0.5">
                     {(['Go', 'MB'] as QuotaUnit[]).map((unit) => (
                       <button
                         key={unit}
@@ -1185,7 +1185,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                         }}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
                           quotaUnitInput === unit
-                            ? 'bg-orange-500 text-white'
+                            ? 'bg-blue-600 text-white'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                         }`}
                       >
@@ -1207,9 +1207,9 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                         setQuotaGbInput(val);
                       }
                     }}
-                    className="w-full min-h-[42px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[42px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                   />
-                  <span className="absolute right-3.5 top-2.5 text-xs font-bold text-orange-500">
+                  <span className="absolute right-3.5 top-2.5 text-xs font-bold text-blue-500">
                     {quotaUnitInput}
                   </span>
                 </div>
@@ -1224,8 +1224,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   onClick={() => setQuotaGbInput(val)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors ${
                     quotaGbInput === val
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-slate-100 dark:bg-[#0E1118] text-slate-600 dark:text-slate-300 hover:bg-orange-500/10 hover:text-orange-500'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-100 dark:bg-[#0B1120] text-slate-600 dark:text-slate-300 hover:bg-blue-600/10 hover:text-blue-500'
                   }`}
                 >
                   {val} {quotaUnitInput}
@@ -1269,7 +1269,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                       ? proxyPreset.headerHost
                       : `Ex: ${DEFAULT_HOST_PLACEHOLDER}`
                   }
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -1280,7 +1280,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 <select
                   value={expireDaysInput}
                   onChange={(e) => setExpireDaysInput(Number(e.target.value))}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-semibold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 >
                   <option value={3}>3 jours</option>
                   <option value={7}>7 jours (1 semaine)</option>
@@ -1292,7 +1292,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               </div>
             </div>
 
-            <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 cursor-pointer">
+            <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] cursor-pointer">
               <div>
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                   Verrouiller le Host dans l’APK
@@ -1305,14 +1305,14 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 type="checkbox"
                 checked={lockConfigInput}
                 onChange={(e) => setLockConfigInput(e.target.checked)}
-                className="w-4 h-4 accent-orange-500"
+                className="w-4 h-4 accent-blue-600"
               />
             </label>
 
             <button
               type="submit"
               disabled={submittingClient}
-              className="w-full min-h-[46px] rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
+              className="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
             >
               <Send size={16} />
               <span>
@@ -1324,11 +1324,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           {/* Card 2: VLESS Engine & Host Settings */}
           <form
             onSubmit={handleSaveVpsSettings}
-            className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 shadow-sm space-y-4"
+            className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 shadow-sm space-y-4"
           >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2">
-                <Globe size={18} className="text-orange-500" />
+                <Globe size={18} className="text-blue-500" />
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Moteur VLESS & Création du Host
@@ -1355,7 +1355,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                       setDefaultHost(parsedPreview.sni);
                       if (!hostTouchedManually) setClientHostInput(parsedPreview.sni);
                     }}
-                    className="text-[10px] font-semibold text-orange-600 dark:text-orange-400 hover:underline"
+                    className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
                     Utiliser le SNI ({parsedPreview.sni})
                   </button>
@@ -1366,7 +1366,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 value={defaultHost}
                 onChange={(e) => setDefaultHost(e.target.value)}
                 placeholder={`Ex: ${DEFAULT_HOST_PLACEHOLDER}`}
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-orange-600 dark:text-orange-400 placeholder:text-slate-400 placeholder:font-normal focus:border-orange-500 focus:outline-none"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono font-bold text-blue-600 dark:text-blue-400 placeholder:text-slate-400 placeholder:font-normal focus:border-blue-500 focus:outline-none"
               />
               {isPlaceholderHost(defaultHost) && (
                 <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 leading-snug">
@@ -1399,11 +1399,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   }
                 }}
                 placeholder="vless://uuid@googleapis.com:443?encryption=none&security=tls&sni=...&type=ws&host=...&path=%2F@...#NOM"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-300 focus:border-orange-500 focus:outline-none resize-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-700 dark:text-slate-300 focus:border-blue-500 focus:outline-none resize-none"
               />
             </div>
 
-            <div className="rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 p-3 space-y-2">
+            <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   Aperçu VLESS généré avec Host :
@@ -1411,14 +1411,14 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => copyText('preview-vless', compiledPreviewVless, 'Lien VLESS')}
-                  className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 flex items-center gap-1"
+                  className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1"
                 >
                   {copiedKey === 'preview-vless' ? <Check size={12} /> : <Copy size={12} />}
                   <span>Copier</span>
                 </button>
               </div>
               {parsedPreview ? (
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] font-mono border-b border-slate-200/70 dark:border-slate-800 pb-2 text-slate-600 dark:text-slate-400">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] font-mono border-b border-slate-200/70 dark:border-[#1E2D4A] pb-2 text-slate-600 dark:text-slate-400">
                   <span className="truncate">
                     Serveur: <strong className="text-slate-900 dark:text-slate-200">{parsedPreview.server}:{parsedPreview.port}</strong>
                   </span>
@@ -1429,7 +1429,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     SNI: <strong className="text-slate-900 dark:text-slate-200">{parsedPreview.sni || '—'}</strong>
                   </span>
                   <span className="truncate">
-                    Host: <strong className={isPlaceholderHost(defaultHost) ? 'text-amber-500' : 'text-orange-600 dark:text-orange-400'}>{parsedPreview.hostExplicit || 'VIDE (requis)'}</strong>
+                    Host: <strong className={isPlaceholderHost(defaultHost) ? 'text-amber-500' : 'text-blue-600 dark:text-blue-400'}>{parsedPreview.hostExplicit || 'VIDE (requis)'}</strong>
                   </span>
                   <span className="truncate">
                     Path: <strong className="text-slate-900 dark:text-slate-200">{parsedPreview.path}</strong>
@@ -1451,7 +1451,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
             <button
               type="submit"
               disabled={savingSettings}
-              className="w-full min-h-[42px] rounded-xl bg-slate-900 dark:bg-[#1E2432] hover:bg-slate-800 dark:hover:bg-[#262E40] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+              className="w-full min-h-[42px] rounded-xl bg-slate-900 dark:bg-[#18233C] hover:bg-slate-800 dark:hover:bg-[#262E40] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
             >
               <Save size={15} />
               <span>{savingSettings ? 'Sauvegarde...' : 'Enregistrer le Host & VLESS sur le VPS'}</span>
@@ -1459,8 +1459,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           </form>
 
           {/* Card 3: Pre-loaded VLess • Websocket SSL/TLS • Proxy -> Target Preset */}
-          <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 shadow-sm space-y-3.5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 shadow-sm space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2 min-w-0">
                 <Server size={18} className="text-emerald-500 shrink-0" />
                 <div className="min-w-0">
@@ -1475,7 +1475,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               <button
                 type="button"
                 onClick={resetProxyPreset}
-                className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap shrink-0"
+                className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
               >
                 Réinitialiser
               </button>
@@ -1490,7 +1490,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.targetServer}
                   onChange={(e) => updateProxyPresetField('targetServer', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1501,7 +1501,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.proxy}
                   onChange={(e) => updateProxyPresetField('proxy', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1512,7 +1512,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.uuid}
                   onChange={(e) => updateProxyPresetField('uuid', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1523,7 +1523,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.path}
                   onChange={(e) => updateProxyPresetField('path', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1534,7 +1534,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.sni}
                   onChange={(e) => updateProxyPresetField('sni', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1545,7 +1545,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="text"
                   value={proxyPreset.headerHost}
                   onChange={(e) => updateProxyPresetField('headerHost', e.target.value)}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[36px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[11px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1556,7 +1556,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   rows={2}
                   value={proxyPreset.payload}
                   onChange={(e) => updateProxyPresetField('payload', e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-[10.5px] font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none resize-y"
+                  className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-[10.5px] font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none resize-y"
                 />
               </div>
             </div>
@@ -1565,8 +1565,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
 
         {/* RIGHT COLUMN: Live Clients Console */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-5 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2">
                 <Radio size={18} className="text-emerald-500" />
                 <div>
@@ -1582,7 +1582,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               <button
                 type="button"
                 onClick={onJumpToClientSimulator}
-                className="min-h-[36px] px-3 rounded-xl bg-orange-500/10 hover:bg-orange-500/15 border border-orange-500/30 text-orange-600 dark:text-orange-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="min-h-[36px] px-3 rounded-xl bg-blue-600/10 hover:bg-blue-600/15 border border-blue-500/30 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
                 <Smartphone size={14} />
                 <span>Tester côté Client</span>
@@ -1598,11 +1598,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par ID (OR-...) ou nom..."
-                  className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A]">
                 {[
                   { id: 'all', label: 'Tous' },
                   { id: 'active', label: 'Actifs' },
@@ -1614,7 +1614,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     onClick={() => setStatusFilter(f.id as 'all' | 'active' | 'suspended')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       statusFilter === f.id
-                        ? 'bg-white dark:bg-[#1E2432] text-slate-900 dark:text-white shadow-sm'
+                        ? 'bg-white dark:bg-[#18233C] text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -1627,19 +1627,19 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
             {/* Clients List */}
             {loadingClients ? (
               <div className="py-12 text-center space-y-2">
-                <RefreshCw size={24} className="mx-auto text-orange-500 animate-spin" />
+                <RefreshCw size={24} className="mx-auto text-blue-500 animate-spin" />
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Chargement des clients VPS...
                 </p>
               </div>
             ) : filteredClients.length === 0 ? (
-              <div className="py-12 text-center space-y-2 rounded-2xl bg-slate-50 dark:bg-[#0E1118] border border-dashed border-slate-200 dark:border-slate-800 p-6">
+              <div className="py-12 text-center space-y-2 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-dashed border-slate-200 dark:border-[#1E2D4A] p-6">
                 <Shield size={28} className="mx-auto text-slate-400" />
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Aucun client provisionné pour le moment
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                  Ajoutez un identifiant <code className="font-mono text-orange-500">OR-XXXX-XXXX</code> à gauche avec un nom et un volume en Go ou MB pour pousser la configuration VLESS en temps réel.
+                  Ajoutez un identifiant <code className="font-mono text-blue-500">OR-XXXX-XXXX</code> à gauche avec un nom et un volume en Go ou MB pour pousser la configuration VLESS en temps réel.
                 </p>
               </div>
             ) : (
@@ -1674,9 +1674,9 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     : isExhausted
                     ? 'bg-gradient-to-r from-red-500 to-rose-600'
                     : clampedPct >= 85
-                    ? 'bg-gradient-to-r from-orange-500 to-red-500'
+                    ? 'bg-gradient-to-r from-blue-600 to-red-500'
                     : clampedPct >= 60
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                    ? 'bg-gradient-to-r from-amber-400 to-blue-600'
                     : 'bg-gradient-to-r from-emerald-500 to-teal-400';
 
                   const pctColorClass = isSuspended
@@ -1684,7 +1684,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     : isExhausted
                     ? 'text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/25'
                     : clampedPct >= 85
-                    ? 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/25'
+                    ? 'text-blue-600 dark:text-blue-400 bg-blue-600/10 border-blue-500/25'
                     : clampedPct >= 60
                     ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25'
                     : 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25';
@@ -1698,20 +1698,20 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                           : isExhausted
                           ? 'bg-red-500/5 border-red-500/30'
                           : isLiveConsuming
-                          ? 'bg-slate-50/90 dark:bg-[#0E1118] border-emerald-500/40 shadow-[0_0_0_1px_rgba(16,185,129,0.12)]'
-                          : 'bg-slate-50/80 dark:bg-[#0E1118] border-slate-200/80 dark:border-slate-800'
+                          ? 'bg-slate-50/90 dark:bg-[#0B1120] border-emerald-500/40 shadow-[0_0_0_1px_rgba(16,185,129,0.12)]'
+                          : 'bg-slate-50/80 dark:bg-[#0B1120] border-slate-200/80 dark:border-[#1E2D4A]'
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/25">
+                            <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
                               {client.clientId}
                             </span>
                             <button
                               type="button"
                               onClick={() => copyText(`id-${client.clientId}`, client.clientId, 'ID App')}
-                              className="text-slate-400 hover:text-orange-500 transition-colors"
+                              className="text-slate-400 hover:text-blue-500 transition-colors"
                               title="Copier l'ID"
                             >
                               {copiedKey === `id-${client.clientId}` ? (
@@ -1772,7 +1772,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                             <span>Expire: <strong className="text-slate-700 dark:text-slate-200">{client.expireDate}</strong></span>
                             <span>Rev #{client.configRevision}</span>
                             {client.locked && (
-                              <span className="inline-flex items-center gap-1 text-orange-500">
+                              <span className="inline-flex items-center gap-1 text-blue-500">
                                 <Lock size={11} /> Verrouillé APK
                               </span>
                             )}
@@ -1790,7 +1790,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                       </div>
 
                       {/* Real-time consumption progress bar */}
-                      <div className="rounded-xl bg-white/90 dark:bg-[#13161F] border border-slate-200/80 dark:border-slate-800/80 p-3 space-y-2">
+                      <div className="rounded-xl bg-white/90 dark:bg-[#111A2E] border border-slate-200/80 dark:border-[#1E2D4A]/80 p-3 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span
@@ -1802,7 +1802,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                                   : isLiveConsuming
                                   ? 'bg-emerald-500 animate-pulse'
                                   : consumed > 0
-                                  ? 'bg-orange-500'
+                                  ? 'bg-blue-600'
                                   : 'bg-slate-400'
                               }`}
                             />
@@ -1881,7 +1881,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => handleQuickAddQuota(client, 500, 'MB')}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 dark:text-orange-400 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-700 dark:text-blue-400 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                           >
                             <Plus size={12} />
                             <span>+500 MB</span>
@@ -1897,7 +1897,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditModal(client)}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-slate-200/70 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-slate-200/70 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                           >
                             <Edit3 size={12} />
                             <span>Modifier</span>
@@ -1919,12 +1919,12 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                             onClick={() =>
                               copyText(`vless-${client.clientId}`, client.vlessConfig, 'Lien VLESS')
                             }
-                            className="min-h-[32px] px-2.5 rounded-lg bg-slate-200/70 dark:bg-[#1A1E29] hover:bg-slate-200 dark:hover:bg-[#232838] text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-slate-200/70 dark:bg-[#18233C] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                           >
                             {copiedKey === `vless-${client.clientId}` ? (
                               <Check size={12} className="text-emerald-500" />
                             ) : (
-                              <Key size={12} className="text-orange-500" />
+                              <Key size={12} className="text-blue-500" />
                             )}
                             <span>VLESS</span>
                           </button>
@@ -1966,7 +1966,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
           </div>
 
           {/* APK Real-Time Sync Info Strip */}
-          <div className="rounded-2xl bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800/90 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
                 <Server size={17} />
@@ -1976,7 +1976,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   Liaison active avec le vrai APK Android (Flutter V2Ray)
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Le moteur Xray de <code className="font-mono">lib/main.dart</code> reste intact : l’APK interroge ce Panel toutes les 8s avec son <code className="font-mono text-orange-500">OR-XXXX-XXXX</code>.
+                  Le moteur Xray de <code className="font-mono">lib/main.dart</code> reste intact : l’APK interroge ce Panel toutes les 8s avec son <code className="font-mono text-blue-500">OR-XXXX-XXXX</code>.
                 </div>
               </div>
             </div>
@@ -1989,7 +1989,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white dark:bg-[#13161F] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"
+            className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A] rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -2020,8 +2020,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     onClick={() => setEditMode('vless-ws-proxy')}
                     className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                       editMode === 'vless-ws-proxy'
-                        ? 'bg-orange-500 border-orange-500 text-white'
-                        : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                        ? 'bg-blue-600 border-blue-500 text-white'
+                        : 'bg-slate-50 dark:bg-[#0B1120] border-slate-200 dark:border-[#1E2D4A] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     VLess • WS Proxy
@@ -2031,8 +2031,8 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     onClick={() => setEditMode('vless')}
                     className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                       editMode === 'vless'
-                        ? 'bg-orange-500 border-orange-500 text-white'
-                        : 'bg-slate-50 dark:bg-[#0E1118] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                        ? 'bg-blue-600 border-blue-500 text-white'
+                        : 'bg-slate-50 dark:bg-[#0B1120] border-slate-200 dark:border-[#1E2D4A] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     VLESS / VMess
@@ -2049,7 +2049,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -2059,7 +2059,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Quota ({editQuotaUnit})
                     </label>
-                    <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 p-0.5">
+                    <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] p-0.5">
                       {(['Go', 'MB'] as QuotaUnit[]).map((unit) => (
                         <button
                           key={unit}
@@ -2080,7 +2080,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                           }}
                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
                             editQuotaUnit === unit
-                              ? 'bg-orange-500 text-white'
+                              ? 'bg-blue-600 text-white'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                           }`}
                         >
@@ -2102,9 +2102,9 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                           setEditQuotaGb(val);
                         }
                       }}
-                      className="w-full min-h-[42px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                      className="w-full min-h-[42px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                     />
-                    <span className="absolute right-3.5 top-2.5 text-xs font-bold text-orange-500">
+                    <span className="absolute right-3.5 top-2.5 text-xs font-bold text-blue-500">
                       {editQuotaUnit}
                     </span>
                   </div>
@@ -2118,7 +2118,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                     required
                     value={editExpireDate}
                     onChange={(e) => setEditExpireDate(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -2132,11 +2132,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   required
                   value={editHost}
                   onChange={(e) => setEditHost(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] text-xs font-mono text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] cursor-pointer">
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   Verrouiller Host/VLESS dans l’APK
                 </span>
@@ -2144,11 +2144,11 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="checkbox"
                   checked={editLocked}
                   onChange={(e) => setEditLocked(e.target.checked)}
-                  className="w-4 h-4 accent-orange-500"
+                  className="w-4 h-4 accent-blue-600"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0E1118] border border-slate-200/80 dark:border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] cursor-pointer">
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   Remettre à zéro le compteur client (nouveau forfait)
                 </span>
@@ -2156,7 +2156,7 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
                   type="checkbox"
                   checked={editResetUsage}
                   onChange={(e) => setEditResetUsage(e.target.checked)}
-                  className="w-4 h-4 accent-orange-500"
+                  className="w-4 h-4 accent-blue-600"
                 />
               </label>
             </div>
@@ -2165,14 +2165,14 @@ export const VpsAdminPanel: React.FC<VpsAdminPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingClient(null)}
-                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#1A1E29] text-slate-700 dark:text-slate-300 font-semibold text-xs"
+                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-300 font-semibold text-xs"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="flex-1 min-h-[42px] rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs"
+                className="flex-1 min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs"
               >
                 {savingEdit ? 'Enregistrement...' : 'Appliquer en temps réel'}
               </button>

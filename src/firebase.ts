@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   doc,
   getDocFromServer,
 } from 'firebase/firestore';
@@ -15,7 +16,8 @@ function createFirestoreDb() {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
+        experimentalForceLongPolling: true,
+        localCache: memoryLocalCache(),
         ignoreUndefinedProperties: true,
       },
       firebaseConfig.firestoreDatabaseId

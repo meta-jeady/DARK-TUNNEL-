@@ -168,7 +168,7 @@ const ToggleSwitch: React.FC<{
     aria-checked={checked}
     aria-label={label}
     onClick={() => onChange(!checked)}
-    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
       checked ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
     }`}
   >
@@ -275,11 +275,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       aria-modal="true"
       aria-label="Paramètres Vortex Orange VPN"
     >
-      <div className="bg-white dark:bg-[#0C1F42] border border-slate-200 dark:border-slate-700/80 rounded-3xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#243554]/80 rounded-3xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
+        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/12 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
               <ShieldCheck size={20} />
             </div>
             <div>
@@ -295,15 +295,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer les paramètres"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132C5B] transition-colors"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#18233C] transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Section Tabs */}
-        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#08152C] border border-slate-200/70 dark:border-slate-800 min-w-full sm:min-w-0">
+        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-slate-100 dark:border-[#1E2D4A]/80 overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120] border border-slate-200/70 dark:border-[#1E2D4A] min-w-full sm:min-w-0">
             {tabs.map((t) => {
               const active = section === t.id;
               return (
@@ -313,7 +313,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => setSection(t.id)}
                   className={`flex-1 sm:flex-initial min-h-[36px] px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-white dark:bg-[#132C5B] text-orange-600 dark:text-white shadow-sm'
+                      ? 'bg-white dark:bg-[#18233C] text-blue-600 dark:text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -335,9 +335,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {section === 'general' && (
             <>
               {/* Profile Name */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] space-y-2.5">
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <User size={14} className="text-orange-500" />
+                  <User size={14} className="text-blue-500" />
                   <span>Nom de l’utilisateur</span>
                 </label>
                 <div className="flex gap-2">
@@ -346,12 +346,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={userName}
                     onChange={(e) => onUserNameChange(e.target.value)}
                     placeholder="Entrez votre nom"
-                    className="flex-1 min-h-[42px] bg-white dark:bg-[#0C1F42] text-sm text-slate-900 dark:text-white px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-orange-500 focus:outline-none"
+                    className="flex-1 min-h-[42px] bg-white dark:bg-[#111A2E] text-sm text-slate-900 dark:text-white px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#243554] focus:border-blue-500 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={onSaveUserName}
-                    className="px-4 min-h-[42px] bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0"
+                    className="px-4 min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0"
                   >
                     Sauver
                   </button>
@@ -359,36 +359,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Device ID */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Identifiant unique de cet appareil
                   </div>
-                  <div className="font-mono text-sm font-extrabold text-orange-600 dark:text-orange-400 mt-0.5 tracking-wider">
+                  <div className="font-mono text-sm font-extrabold text-blue-600 dark:text-blue-400 mt-0.5 tracking-wider">
                     {installationId}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={onCopyId}
-                  className="min-h-[38px] px-3.5 bg-orange-500/12 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="min-h-[38px] px-3.5 bg-blue-600/12 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   {copiedId ? <Check size={14} /> : <Copy size={14} />}
                   <span>{copiedId ? 'Copié' : 'Copier'}</span>
                 </button>
               </div>
 
-              {/* Theme Picker: Palette Vert + Bleu + Blanc */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#081F33] border border-slate-200/80 dark:border-sky-900/60 space-y-2.5">
+              {/* Theme Picker: Mode Clair / Mode Sombre Pro */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                    <Palette size={14} className="text-emerald-500" />
-                    <span>Thème Vert · Bleu · Blanc</span>
+                    <Palette size={14} className="text-blue-500" />
+                    <span>Apparence de l’application</span>
                   </div>
                   <div className="flex items-center gap-1" aria-hidden="true">
+                    <span className="w-3 h-3 rounded-full bg-blue-600 ring-1 ring-black/10" />
                     <span className="w-3 h-3 rounded-full bg-emerald-500 ring-1 ring-black/10" />
-                    <span className="w-3 h-3 rounded-full bg-sky-600 ring-1 ring-black/10" />
-                    <span className="w-3 h-3 rounded-full bg-white ring-1 ring-slate-300" />
+                    <span className="w-3 h-3 rounded-full bg-[#0B1120] ring-1 ring-slate-400/50" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -397,11 +397,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => onThemeModeChange('white')}
                     className={`min-h-[46px] px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                       themeMode === 'white'
-                        ? 'bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-emerald-500 text-sky-900 shadow-sm ring-2 ring-emerald-500/20'
-                        : 'bg-white/70 dark:bg-[#0C2942] border-slate-200 dark:border-sky-800/70 text-slate-600 dark:text-slate-200'
+                        ? 'bg-white border-blue-500 text-slate-900 shadow-sm ring-2 ring-blue-500/20'
+                        : 'bg-white/70 dark:bg-[#111A2E] border-slate-200 dark:border-[#1E2D4A] text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <Sun size={15} className="text-emerald-500" />
+                    <Sun size={15} className="text-blue-600" />
                     <span>Clair</span>
                   </button>
                   <button
@@ -409,19 +409,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => onThemeModeChange('blue')}
                     className={`min-h-[46px] px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                       themeMode === 'blue'
-                        ? 'bg-gradient-to-r from-emerald-600 to-sky-700 border-emerald-400 text-white shadow-sm ring-2 ring-emerald-400/25'
-                        : 'bg-emerald-50/70 dark:bg-[#0C2942] border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-slate-200'
+                        ? 'bg-blue-600 border-blue-500 text-white shadow-sm ring-2 ring-blue-500/25'
+                        : 'bg-slate-100 dark:bg-[#111A2E] border-slate-200 dark:border-[#1E2D4A] text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <Droplet size={15} className={themeMode === 'blue' ? 'text-white' : 'text-sky-600'} />
-                    <span>Nuit</span>
+                    <Droplet size={15} className={themeMode === 'blue' ? 'text-white' : 'text-blue-500'} />
+                    <span>Sombre Pro</span>
                   </button>
                 </div>
               </div>
 
               {/* Subscription & Quota */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] space-y-2">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Date d’expiration
                   </div>
@@ -429,13 +429,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="date"
                     value={expiryDate}
                     onChange={(e) => onExpiryDateChange(e.target.value)}
-                    className="w-full min-h-[40px] bg-white dark:bg-[#0C1F42] text-xs text-slate-900 dark:text-white px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[40px] bg-white dark:bg-[#111A2E] text-xs text-slate-900 dark:text-white px-3 py-2 rounded-xl border border-slate-200 dark:border-[#243554] focus:border-blue-500 focus:outline-none"
                   />
                 </div>
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] space-y-2">
                   <div className="flex justify-between items-center text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                     <span>Quota forfait</span>
-                    <span className="text-orange-500 font-mono">{formatQuotaLabel(totalQuotaGb)}</span>
+                    <span className="text-blue-500 font-mono">{formatQuotaLabel(totalQuotaGb)}</span>
                   </div>
                   <input
                     type="range"
@@ -444,7 +444,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     step="1"
                     value={totalQuotaGb}
                     onChange={(e) => onTotalQuotaGbChange(parseFloat(e.target.value))}
-                    className="w-full accent-orange-500 mt-2"
+                    className="w-full accent-blue-600 mt-2"
                   />
                 </div>
               </div>
@@ -480,7 +480,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={bypassAllApps}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-white dark:bg-[#132C5B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors"
+                    className="min-h-[34px] px-2.5 rounded-lg bg-white dark:bg-[#18233C] border border-slate-200 dark:border-[#243554] text-slate-700 dark:text-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors"
                   >
                     Tout exclure
                   </button>
@@ -488,13 +488,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Mode Switcher */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#08152C] border border-slate-200/70 dark:border-slate-800">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120] border border-slate-200/70 dark:border-[#1E2D4A]">
                 <button
                   type="button"
                   onClick={() => onUpdateSettings({ splitTunnelMode: 'bypass', excludedApps: [] })}
                   className={`min-h-[36px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                     settings.splitTunnelMode === 'bypass'
-                      ? 'bg-white dark:bg-[#132C5B] text-slate-900 dark:text-white shadow-sm'
+                      ? 'bg-white dark:bg-[#18233C] text-slate-900 dark:text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
@@ -505,7 +505,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => onUpdateSettings({ splitTunnelMode: 'only', excludedApps: [] })}
                   className={`min-h-[36px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                     settings.splitTunnelMode === 'only'
-                      ? 'bg-white dark:bg-[#132C5B] text-slate-900 dark:text-white shadow-sm'
+                      ? 'bg-white dark:bg-[#18233C] text-slate-900 dark:text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
@@ -525,7 +525,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={appQuery}
                     onChange={(e) => setAppQuery(e.target.value)}
                     placeholder="Rechercher une application (WhatsApp, Chrome, Orange Money...)"
-                    className="w-full min-h-[40px] pl-10 pr-3.5 bg-slate-50 dark:bg-[#08152C] text-xs text-slate-900 dark:text-white rounded-xl border border-slate-200 dark:border-slate-700 focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[40px] pl-10 pr-3.5 bg-slate-50 dark:bg-[#0B1120] text-xs text-slate-900 dark:text-white rounded-xl border border-slate-200 dark:border-[#243554] focus:border-blue-500 focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -536,8 +536,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() => setCategoryFilter(cat)}
                       className={`min-h-[30px] px-3 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                         categoryFilter === cat
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-slate-100 dark:bg-[#08152C] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-100 dark:bg-[#0B1120] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {cat}
@@ -547,7 +547,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Real Interactive Applications List */}
-              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/80 overflow-hidden bg-white dark:bg-[#08152C]">
+              <div className="rounded-2xl border border-slate-200/80 dark:border-[#1E2D4A] divide-y divide-slate-100 dark:divide-[#1E2D4A]/80 overflow-hidden bg-white dark:bg-[#0B1120]">
                 {filteredApps.length === 0 ? (
                   <div className="py-10 text-center text-xs text-slate-400">
                     Aucune application ne correspond à « {appQuery} ».
@@ -558,7 +558,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <div
                         key={app.packageName}
-                        className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#0F244A]/60 transition-colors"
+                        className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#18233C]/60 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
@@ -606,9 +606,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {section === 'network' && (
             <div className="space-y-3">
               {/* Fixed Mode Banner */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-orange-500/12 text-orange-500 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-blue-600/12 text-blue-500 flex items-center justify-center shrink-0">
                     <Zap size={17} />
                   </div>
                   <div>
@@ -620,13 +620,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                 </div>
-                <span className="font-mono text-xs font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap shrink-0">
+                <span className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
                   Actif
                 </span>
               </div>
 
               {/* Kill Switch */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Lock size={17} className="text-emerald-500 shrink-0" />
                   <div>
@@ -646,7 +646,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Auto Reconnect */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Wifi size={17} className="text-sky-500 shrink-0" />
                   <div>
@@ -666,7 +666,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* DNS Selector */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] space-y-2.5">
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Serveur DNS chiffré
                 </div>
@@ -682,8 +682,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() => onUpdateSettings({ dnsServer: dns.ip })}
                       className={`min-h-[48px] px-2.5 py-2 rounded-xl border text-center transition-colors ${
                         settings.dnsServer === dns.ip
-                          ? 'bg-orange-500 text-white border-orange-500'
-                          : 'bg-white dark:bg-[#0C1F42] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                          ? 'bg-blue-600 text-white border-blue-500'
+                          : 'bg-white dark:bg-[#111A2E] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#243554]'
                       }`}
                     >
                       <div className="text-xs font-bold">{dns.label}</div>
@@ -694,7 +694,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* MTU Selector */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Taille MTU du tunnel
@@ -703,7 +703,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     1420 recommandé pour la stabilité mobile 4G/5G
                   </div>
                 </div>
-                <div className="inline-flex gap-1 p-1 rounded-xl bg-white dark:bg-[#0C1F42] border border-slate-200 dark:border-slate-700">
+                <div className="inline-flex gap-1 p-1 rounded-xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#243554]">
                   {([1400, 1420, 1500] as const).map((mtuVal) => (
                     <button
                       key={mtuVal}
@@ -711,7 +711,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() => onUpdateSettings({ mtu: mtuVal })}
                       className={`min-h-[32px] px-3 rounded-lg font-mono text-xs font-bold transition-colors ${
                         settings.mtu === mtuVal
-                          ? 'bg-orange-500 text-white'
+                          ? 'bg-blue-600 text-white'
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -726,7 +726,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {section === 'alerts' && (
             <div className="space-y-3">
               {/* Live Speed Notification Toggle */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <ShieldCheck size={18} className="text-emerald-500 shrink-0" />
                   <div>
@@ -746,9 +746,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* 200 MB Alerts */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#08152C] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <Bell size={17} className="text-orange-500 shrink-0" />
+                  <Bell size={17} className="text-blue-500 shrink-0" />
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
                       Alertes de consommation (200 Mo)
@@ -770,7 +770,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={onTestNotification}
-                  className="min-h-[42px] px-4 rounded-xl bg-orange-500/12 hover:bg-orange-500/20 border border-orange-500/30 text-orange-600 dark:text-orange-400 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                  className="min-h-[42px] px-4 rounded-xl bg-blue-600/12 hover:bg-blue-600/20 border border-blue-500/30 text-blue-600 dark:text-blue-400 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
                 >
                   <ShieldCheck size={15} />
                   <span>Tester la notification bouclier</span>
@@ -789,12 +789,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-[#1E2D4A]/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
           <span>Orange VPN v{appVersion} · @kcorp-tech</span>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[34px] px-4 rounded-lg bg-slate-900 dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            className="min-h-[34px] px-4 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90 transition-opacity"
           >
             Terminé
           </button>

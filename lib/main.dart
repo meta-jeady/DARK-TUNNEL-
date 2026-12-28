@@ -142,11 +142,11 @@ void _showPendingNotificationDialog() {
       context: ctx,
       barrierDismissible: false, // L'utilisateur DOIT lire et fermer
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF16161D),
+        backgroundColor: const Color(0xFF111A2E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.notifications_active, color: Color(0xFFFF7900), size: 26),
+            const Icon(Icons.notifications_active, color: Color(0xFF2563EB), size: 26),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -164,7 +164,7 @@ void _showPendingNotificationDialog() {
           child: Text(
             body,
             style: const TextStyle(
-              color: Color(0xFFDDDDDD),
+              color: Color(0xFFCBD5E1),
               fontSize: 15,
               height: 1.45,
             ),
@@ -176,7 +176,7 @@ void _showPendingNotificationDialog() {
             child: ElevatedButton(
               onPressed: () => Navigator.pop(dialogCtx),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF7900),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -248,9 +248,9 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
       brightness: Brightness.light,
       scaffoldBackgroundColor: const Color(0xFFF4F7FB),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFFFF7900),
+        seedColor: const Color(0xFF2563EB),
         brightness: Brightness.light,
-        primary: const Color(0xFFFF7900),
+        primary: const Color(0xFF2563EB),
         secondary: const Color(0xFF10B981),
         surface: Colors.white,
       ),
@@ -274,7 +274,7 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF0F254E),
+        backgroundColor: const Color(0xFF111A2E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
       ),
@@ -283,13 +283,13 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
     final blueTheme = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF061A29),
+      scaffoldBackgroundColor: const Color(0xFF0B1120),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF0284C7),
+        seedColor: const Color(0xFF2563EB),
         brightness: Brightness.dark,
-        primary: const Color(0xFF10B981),
-        secondary: const Color(0xFF38BDF8),
-        surface: const Color(0xFF0A273D),
+        primary: const Color(0xFF3B82F6),
+        secondary: const Color(0xFF10B981),
+        surface: const Color(0xFF111A2E),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -298,23 +298,23 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
         foregroundColor: Colors.white,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF0A273D),
+        backgroundColor: const Color(0xFF111A2E),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: Color(0xFF1E5D70)),
+          side: const BorderSide(color: Color(0xFF1E2D4A)),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFF1E5D70),
+        color: Color(0xFF1E2D4A),
         thickness: 0.7,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF0F3A52),
+        backgroundColor: const Color(0xFF18233C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFF10B981)),
+          side: const BorderSide(color: Color(0xFF2563EB)),
         ),
         contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
       ),
@@ -418,7 +418,7 @@ class _OrangeShieldPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFF0284C7)],
+        colors: [Color(0xFF60A5FA), Color(0xFF38BDF8), Color(0xFF0284C7)],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.fill;
 
@@ -428,7 +428,7 @@ class _OrangeShieldPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFBAE6FD), Color(0xFF0EA5E9)],
+        colors: [Color(0xFFBFDBFE), Color(0xFF0EA5E9)],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.065;
@@ -467,7 +467,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late FlutterV2ray v2ray;
   late AnimationController _pulseController;
   late AnimationController _rotateController;
@@ -524,6 +524,8 @@ class _HomeScreenState extends State<HomeScreen>
   double currentDownSpeed = 0;
   int lastUpSession = 0;
   int lastDownSession = 0;
+  DateTime? _lastSpeedSampleAt;
+  bool _hasBaselineTrafficSample = false;
 
   // ===== Quota / Data limit (per Orange link) =====
   /// Unique key embedded in the generated link to track usage across sessions
@@ -546,6 +548,18 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _broadcastPollTimer;
   Timer? _panelSyncTimer;
   Timer? _clockTimer;
+  Timer? _reconnectTimer;
+  Timer? _v2rayHealthTimer;
+  bool autoReconnect = true;
+  bool killSwitch = true;
+  String dnsServer = '1.1.1.1';
+  bool _userWantsConnected = false;
+  bool _isReconnecting = false;
+  bool _connectAttemptInFlight = false;
+  int _reconnectAttempts = 0;
+  int _v2rayConsecutiveHealthFailures = 0;
+  bool _v2rayHealthInFlight = false;
+  String? _cachedPackageName;
   bool _isPanelSuspended = false;
   bool _isPanelManaged = false;
   bool _isSyncingPanel = false;
@@ -577,17 +591,17 @@ class _HomeScreenState extends State<HomeScreen>
   bool get isBlue => widget.themeMode == 1;
   bool get isLight => !isBlue;
 
-  // Palette Vert + Bleu + Blanc (Clair & Nuit)
-  Color get bg => isBlue ? const Color(0xFF061A29) : const Color(0xFFF3FAFD);
-  Color get card => isBlue ? const Color(0xFF0A273D) : Colors.white;
-  Color get surface => isBlue ? const Color(0xFF0F3A52) : const Color(0xFFE6F4F9);
-  Color get text => isBlue ? const Color(0xFFF0FAFF) : const Color(0xFF0A2540);
-  Color get text2 => isBlue ? const Color(0xFF93D3D8) : const Color(0xFF3D5E78);
-  Color get text3 => isBlue ? const Color(0xFF6AB8C4) : const Color(0xFF7B97AD);
+  // Palette Professionnelle Play Store VPN (Midnight Slate & Cobalt Pro)
+  Color get bg => isBlue ? const Color(0xFF0B1120) : const Color(0xFFF4F7FB);
+  Color get card => isBlue ? const Color(0xFF111A2E) : Colors.white;
+  Color get surface => isBlue ? const Color(0xFF18233C) : const Color(0xFFEEF2F7);
+  Color get text => isBlue ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+  Color get text2 => isBlue ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+  Color get text3 => isBlue ? const Color(0xFF64748B) : const Color(0xFF64748B);
   Color get border =>
-      isBlue ? const Color(0xFF1E5D70) : const Color(0xFFD0E7EE);
-  Color get orangeAccent => const Color(0xFFFF7900);
-  Color get orangeGradientEnd => const Color(0xFFE05D00);
+      isBlue ? const Color(0xFF1E2D4A) : const Color(0xFFE2E8F0);
+  Color get orangeAccent => const Color(0xFF2563EB);
+  Color get orangeGradientEnd => const Color(0xFF1D4ED8);
   Color get green => const Color(0xFF10B981);
   Color get greenVolt => const Color(0xFF34D399);
   Color get greenDark => const Color(0xFF059669);
@@ -602,6 +616,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 1600),
       vsync: this,
@@ -636,21 +651,64 @@ class _HomeScreenState extends State<HomeScreen>
         final state = status.state.toUpperCase();
         setState(() {
           if (state == "CONNECTED") {
+            final now = DateTime.now();
             final up = status.upload ?? 0;
             final down = status.download ?? 0;
-            final deltaUp = up - lastUpSession;
-            final deltaDown = down - lastDownSession;
-            currentUpSpeed = (deltaUp > 0 ? deltaUp : 0) / 1024.0;
-            currentDownSpeed = (deltaDown > 0 ? deltaDown : 0) / 1024.0;
-            lastUpSession = up;
-            lastDownSession = down;
+
+            int deltaUp = 0;
+            int deltaDown = 0;
+
+            // Premier échantillon ou compteur remis à zéro : initialise la référence sans pic artificiel
+            if (!_hasBaselineTrafficSample ||
+                _lastSpeedSampleAt == null ||
+                up < lastUpSession ||
+                down < lastDownSession) {
+              lastUpSession = up;
+              lastDownSession = down;
+              _lastSpeedSampleAt = now;
+              _hasBaselineTrafficSample = true;
+              currentUpSpeed = 0;
+              currentDownSpeed = 0;
+            } else {
+              final dtMs = now.difference(_lastSpeedSampleAt!).inMilliseconds;
+              // Ignorer les callbacks trop rapprochés (< 350 ms) pour éviter l'oscillation 0 KB/s / pics
+              if (dtMs >= 350) {
+                final dtSec = (dtMs / 1000.0).clamp(0.35, 10.0);
+                deltaUp = up - lastUpSession;
+                deltaDown = down - lastDownSession;
+
+                final rawUpKbps = (deltaUp / 1024.0) / dtSec;
+                final rawDownKbps = (deltaDown / 1024.0) / dtSec;
+
+                // Protection contre les valeurs aberrantes (> 500 MB/s)
+                final safeUp = rawUpKbps.clamp(0.0, 512000.0);
+                final safeDown = rawDownKbps.clamp(0.0, 512000.0);
+
+                // Lissage exponentiel (EMA) pour une lecture stable façon NPV Tunnel / Play Store Pro
+                currentUpSpeed = currentUpSpeed <= 0.1
+                    ? safeUp
+                    : (currentUpSpeed * 0.40) + (safeUp * 0.60);
+                currentDownSpeed = currentDownSpeed <= 0.1
+                    ? safeDown
+                    : (currentDownSpeed * 0.40) + (safeDown * 0.60);
+
+                if (currentUpSpeed < 0.05) currentUpSpeed = 0;
+                if (currentDownSpeed < 0.05) currentDownSpeed = 0;
+
+                lastUpSession = up;
+                lastDownSession = down;
+                _lastSpeedSampleAt = now;
+
+                // Courbe de vitesse en temps réel (KB/s) stabilisée
+                uploadPoints.add(currentUpSpeed);
+                if (uploadPoints.length > maxGraphPoints) uploadPoints.removeAt(0);
+                downloadPoints.add(currentDownSpeed);
+                if (downloadPoints.length > maxGraphPoints) downloadPoints.removeAt(0);
+              }
+            }
+
             uploadTotal = up;
             downloadTotal = down;
-            // Courbe de vitesse en temps réel (KB/s) pour un vrai graphique dynamique
-            uploadPoints.add(currentUpSpeed);
-            if (uploadPoints.length > maxGraphPoints) uploadPoints.removeAt(0);
-            downloadPoints.add(currentDownSpeed);
-            if (downloadPoints.length > maxGraphPoints) downloadPoints.removeAt(0);
             saveTrafficData();
 
             // Accumuler la consommation pour le quota (ne se réinitialise pas au disconnect)
@@ -677,6 +735,10 @@ class _HomeScreenState extends State<HomeScreen>
             if (statut != "CONNECTÉ") {
               addLog("→ Tunnel XB TUNNEL établi avec succès");
               _startingV2RayUntil = null;
+              _cancelReconnectTimer();
+              _reconnectAttempts = 0;
+              _isReconnecting = false;
+              _v2rayConsecutiveHealthFailures = 0;
               statut = "CONNECTÉ";
               estConnecte = true;
               enCours = false;
@@ -688,13 +750,21 @@ class _HomeScreenState extends State<HomeScreen>
               showSnack("Connexion XB TUNNEL réussie avec succès", greenDark);
               if (_isVlessWsProxyMode &&
                   VlessWsProxyService.instance.isRunning) {
-                VlessWsProxyService.instance.startHttpPing(onLog: addLog);
+                _stopV2RayHealthMonitor();
+                VlessWsProxyService.instance.startHttpPing(
+                  onLog: addLog,
+                  onConnectionLost: (reason) =>
+                      _handleUnexpectedTunnelLoss(reason, forceRestart: true),
+                );
               } else {
                 _verifyTunnelConnectivity();
+                _startV2RayHealthMonitor();
               }
             }
           } else if (state == "CONNECTING") {
-            statut = "CONNEXION...";
+            if (!_isReconnecting) {
+              statut = "CONNEXION...";
+            }
             enCours = true;
             estConnecte = false;
             _rotateController.repeat();
@@ -707,26 +777,67 @@ class _HomeScreenState extends State<HomeScreen>
               return;
             }
             _startingV2RayUntil = null;
-            statut = "DÉCONNECTÉ";
-            estConnecte = false;
-            enCours = false;
-            currentUpSpeed = 0;
-            currentDownSpeed = 0;
-            connectedAt = null;
-            connectionTime = "00:00";
-            _pulseController.stop();
-            _rotateController.stop();
-            _electricController.stop();
-            _cancelLiveSpeedNotification();
+            _stopV2RayHealthMonitor();
+            final shouldReconnect = _userWantsConnected &&
+                autoReconnect &&
+                !_isPanelSuspended &&
+                !isQuotaExhausted &&
+                (lockedExpireDate == null ||
+                    !DateTime.now().isAfter(lockedExpireDate!));
             if (VlessWsProxyService.instance.isRunning) {
               unawaited(VlessWsProxyService.instance.stop());
             }
+            currentUpSpeed = 0;
+            currentDownSpeed = 0;
+            _hasBaselineTrafficSample = false;
+            _lastSpeedSampleAt = null;
+            connectedAt = null;
+            connectionTime = "00:00";
+            _pulseController.stop();
+            _cancelLiveSpeedNotification();
             _pushConsumedBytesToPanel(force: true);
+            if (shouldReconnect) {
+              estConnecte = false;
+              enCours = true;
+              _isReconnecting = true;
+              _rotateController.repeat();
+              _electricController.repeat();
+              statut = "RECONNEXION...";
+            } else {
+              statut = "DÉCONNECTÉ";
+              estConnecte = false;
+              enCours = false;
+              _isReconnecting = false;
+              _rotateController.stop();
+              _electricController.stop();
+            }
           }
         });
 
+        // Déclencher la reconnexion automatique hors setState
+        if (state != "CONNECTED" && state != "CONNECTING") {
+          final startupGuard = _startingV2RayUntil;
+          if ((startupGuard == null || !DateTime.now().isBefore(startupGuard)) &&
+              !_connectAttemptInFlight &&
+              _userWantsConnected &&
+              autoReconnect &&
+              !_isPanelSuspended &&
+              !isQuotaExhausted &&
+              (lockedExpireDate == null ||
+                  !DateTime.now().isAfter(lockedExpireDate!))) {
+            Future.microtask(
+              () => _scheduleAutoReconnect(
+                reason: "Coupure détectée — reconnexion automatique...",
+              ),
+            );
+          }
+        }
+
         // Si quota épuisé pendant la session, on coupe le tunnel
         if (state == "CONNECTED" && isQuotaExhausted) {
+          _userWantsConnected = false;
+          _cancelReconnectTimer();
+          _stopV2RayHealthMonitor();
           Future.microtask(() async {
             await _pushConsumedBytesToPanel(force: true);
             try {
@@ -769,7 +880,30 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _userWantsConnected &&
+        autoReconnect &&
+        !estConnecte &&
+        !_connectAttemptInFlight &&
+        !_isPanelSuspended &&
+        !isQuotaExhausted &&
+        _reconnectTimer == null) {
+      unawaited(
+        _scheduleAutoReconnect(
+          reason: "Reprise réseau — reconnexion automatique...",
+          immediate: true,
+        ),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _userWantsConnected = false;
+    _cancelReconnectTimer();
+    _stopV2RayHealthMonitor();
     _clockTimer?.cancel();
     _broadcastPollTimer?.cancel();
     _panelSyncTimer?.cancel();
@@ -1073,7 +1207,7 @@ class _HomeScreenState extends State<HomeScreen>
       priority: Priority.max,
       showWhen: true,
       icon: 'ic_stat_shield',
-      color: const Color(0xFFFF7900),
+      color: const Color(0xFF2563EB),
       playSound: true,
       enableVibration: true,
       autoCancel: true, // disparaît seulement après le clic
@@ -1130,7 +1264,7 @@ class _HomeScreenState extends State<HomeScreen>
         onlyAlertOnce: true,
         showWhen: false,
         icon: 'ic_stat_shield',
-        color: const Color(0xFFFF7900),
+        color: const Color(0xFF2563EB),
         subText: totalStr,
         category: AndroidNotificationCategory.service,
         visibility: NotificationVisibility.public,
@@ -1251,9 +1385,15 @@ class _HomeScreenState extends State<HomeScreen>
         _isPanelManaged = false;
         final wasPanelManaged = p.getBool('isPanelManaged') ?? false;
         if (wasPanelManaged) {
+          _userWantsConnected = false;
+          _cancelReconnectTimer();
+          _stopV2RayHealthMonitor();
           if (estConnecte || enCours) {
             try {
               await v2ray.stopV2Ray();
+            } catch (_) {}
+            try {
+              await VlessWsProxyService.instance.stop();
             } catch (_) {}
           }
           await p.setBool('isPanelManaged', false);
@@ -1313,9 +1453,15 @@ class _HomeScreenState extends State<HomeScreen>
 
       if (status == 'suspended') {
         final alreadySuspended = _isPanelSuspended;
+        _userWantsConnected = false;
+        _cancelReconnectTimer();
+        _stopV2RayHealthMonitor();
         if (estConnecte || enCours) {
           try {
             await v2ray.stopV2Ray();
+          } catch (_) {}
+          try {
+            await VlessWsProxyService.instance.stop();
           } catch (_) {}
         }
         if (mounted) {
@@ -1789,7 +1935,7 @@ class _HomeScreenState extends State<HomeScreen>
       importance: Importance.max,
       priority: Priority.max,
       icon: 'ic_stat_shield',
-      color: const Color(0xFFFF7900),
+      color: const Color(0xFF2563EB),
       playSound: true,
       enableVibration: true,
       autoCancel: true,
@@ -2199,7 +2345,12 @@ class _HomeScreenState extends State<HomeScreen>
     try {
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
-      setState(() => blockedApps = p.getStringList('blockedApps') ?? []);
+      setState(() {
+        blockedApps = p.getStringList('blockedApps') ?? [];
+        autoReconnect = p.getBool('autoReconnect') ?? true;
+        killSwitch = p.getBool('killSwitch') ?? true;
+        dnsServer = p.getString('dnsServer') ?? '1.1.1.1';
+      });
     } catch (_) {}
   }
 
@@ -2533,6 +2684,7 @@ class _HomeScreenState extends State<HomeScreen>
       sw.stop();
       if (!mounted || !estConnecte) return;
       if (resp.statusCode == 204 || resp.statusCode == 200) {
+        _v2rayConsecutiveHealthFailures = 0;
         addLog("✓ Trafic Internet vérifié (${sw.elapsedMilliseconds} ms)");
       } else {
         addLog("⚠️ Tunnel local actif mais réponse HTTP ${resp.statusCode} (vérifiez Host/SNI/Path)");
@@ -2542,6 +2694,218 @@ class _HomeScreenState extends State<HomeScreen>
         addLog("⚠️ Connecté localement mais aucun trafic ne passe (vérifiez Host, SNI, Path ou UUID)");
       }
     }
+  }
+
+  /// Surveillance continue pour le mode VLESS / VMess (auto-reconnexion si le
+  /// tunnel se fige silencieusement lors d'un changement Wi-Fi ↔ 4G/5G).
+  void _startV2RayHealthMonitor() {
+    _stopV2RayHealthMonitor();
+    _v2rayConsecutiveHealthFailures = 0;
+    _v2rayHealthTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted || !estConnecte || !_userWantsConnected || _isVlessWsProxyMode) {
+        return;
+      }
+      unawaited(_runSingleV2RayHealthCheck());
+    });
+  }
+
+  void _stopV2RayHealthMonitor() {
+    _v2rayHealthTimer?.cancel();
+    _v2rayHealthTimer = null;
+    _v2rayHealthInFlight = false;
+    _v2rayConsecutiveHealthFailures = 0;
+  }
+
+  Future<void> _runSingleV2RayHealthCheck() async {
+    if (_v2rayHealthInFlight || !mounted || !estConnecte) return;
+    _v2rayHealthInFlight = true;
+    try {
+      final resp = await http
+          .get(Uri.parse('http://connectivitycheck.gstatic.com/generate_204'))
+          .timeout(const Duration(seconds: 5));
+      if (resp.statusCode == 204 || resp.statusCode == 200) {
+        _v2rayConsecutiveHealthFailures = 0;
+      } else {
+        _v2rayConsecutiveHealthFailures++;
+      }
+    } catch (_) {
+      _v2rayConsecutiveHealthFailures++;
+    } finally {
+      _v2rayHealthInFlight = false;
+    }
+
+    if (mounted &&
+        estConnecte &&
+        _userWantsConnected &&
+        autoReconnect &&
+        _v2rayConsecutiveHealthFailures >= 3) {
+      _v2rayConsecutiveHealthFailures = 0;
+      _handleUnexpectedTunnelLoss(
+        "Tunnel sans réponse (3 échecs) — reconnexion automatique...",
+        forceRestart: true,
+      );
+    }
+  }
+
+  void _cancelReconnectTimer() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  /// Applique les optimisations vitesse type DarkTunnel sur toute config Xray :
+  /// buffers 512 KB, TCP NoDelay/FastOpen/KeepAlive, blocage QUIC (UDP 443),
+  /// DNS chiffré avec cache IPv4, routing AsIs sans double résolution DNS,
+  /// ALPN http/1.1 par défaut pour WebSocket TLS.
+  void _applyXraySpeedOptimizations(
+    Map<String, dynamic> json, {
+    String? serverHost,
+    String? network,
+  }) {
+    // 1. Log léger pour éviter la latence I/O sur Android
+    json['log'] = {'loglevel': 'warning'};
+
+    // 2. Policy haute vitesse (buffers 512 KB comme DarkTunnel)
+    json['policy'] = {
+      'levels': {
+        '0': {
+          'handshake': 8,
+          'connIdle': 300,
+          'uplinkOnly': 2,
+          'downlinkOnly': 5,
+          'bufferSize': 512,
+        },
+      },
+    };
+
+    // 3. DNS rapide IPv4 avec cache actif (respecte le DNS choisi dans Paramètres)
+    final dnsList = <String>[
+      if (dnsServer.trim().isNotEmpty) dnsServer.trim(),
+      '1.1.1.1',
+      '8.8.8.8',
+    ].toSet().toList();
+    json['dns'] = {
+      'queryStrategy': 'UseIPv4',
+      'disableCache': false,
+      'servers': dnsList,
+    };
+
+    // 4. Optimisation des outbounds (sockopt TCP NoDelay/FastOpen + ALPN WS)
+    if (json['outbounds'] is List) {
+      final outbounds = json['outbounds'] as List;
+      bool hasDirect = false;
+      bool hasBlock = false;
+      for (final ob in outbounds) {
+        if (ob is! Map) continue;
+        final tag = ob['tag']?.toString() ?? '';
+        final proto = ob['protocol']?.toString() ?? '';
+        if (tag == 'direct' || proto == 'freedom') {
+          hasDirect = true;
+          ob['tag'] = tag.isEmpty ? 'direct' : tag;
+          ob['settings'] = {'domainStrategy': 'UseIPv4'};
+        } else if (tag == 'block' || proto == 'blackhole') {
+          hasBlock = true;
+          ob['tag'] = tag.isEmpty ? 'block' : tag;
+        }
+      }
+      if (!hasDirect) {
+        outbounds.add({
+          'tag': 'direct',
+          'protocol': 'freedom',
+          'settings': {'domainStrategy': 'UseIPv4'},
+        });
+      }
+      if (!hasBlock) {
+        outbounds.add({
+          'tag': 'block',
+          'protocol': 'blackhole',
+          'settings': {},
+        });
+      }
+
+      if (outbounds.isNotEmpty && outbounds[0] is Map) {
+        final primary = outbounds[0] as Map;
+        final stream = Map<String, dynamic>.from(
+          (primary['streamSettings'] as Map?) ?? {},
+        );
+        final sockopt = Map<String, dynamic>.from(
+          (stream['sockopt'] as Map?) ?? {},
+        );
+        sockopt['tcpNoDelay'] = true;
+        sockopt['tcpKeepAliveInterval'] = 15;
+        sockopt['tcpFastOpen'] = true;
+        stream['sockopt'] = sockopt;
+
+        final effectiveNet =
+            (network ?? stream['network'] ?? 'ws').toString().toLowerCase();
+        final sec = (stream['security'] ?? '').toString().toLowerCase();
+        if (effectiveNet == 'ws' && sec == 'tls') {
+          final tls = Map<String, dynamic>.from(
+            (stream['tlsSettings'] as Map?) ?? {},
+          );
+          if (tls['alpn'] == null ||
+              (tls['alpn'] is List && (tls['alpn'] as List).isEmpty)) {
+            tls['alpn'] = ['http/1.1'];
+          }
+          stream['tlsSettings'] = tls;
+        }
+        primary['streamSettings'] = stream;
+      }
+    }
+
+    // 5. Sniffing routeOnly pour éviter la réécriture DNS inutile
+    if (json['inbounds'] is List) {
+      for (final ib in (json['inbounds'] as List)) {
+        if (ib is Map && ib['protocol']?.toString() == 'socks') {
+          final settings = Map<String, dynamic>.from(
+            (ib['settings'] as Map?) ?? {},
+          );
+          settings['auth'] = settings['auth'] ?? 'noauth';
+          settings['udp'] = true;
+          ib['settings'] = settings;
+          ib['sniffing'] = {
+            'enabled': true,
+            'destOverride': ['http', 'tls', 'quic'],
+            'routeOnly': true,
+          };
+        }
+      }
+    }
+
+    // 6. Routing AsIs + blocage UDP 443 (QUIC) pour chargement instantané
+    //    (force Chrome/YouTube/TikTok sur TCP/HTTPS ultra-rapide via VLESS).
+    final directIps = <String>[
+      '127.0.0.0/8',
+      '10.0.0.0/8',
+      '172.16.0.0/12',
+      '192.168.0.0/16',
+      '::1/128',
+    ];
+    final cleanSrv = serverHost?.trim();
+    if (cleanSrv != null && cleanSrv.isNotEmpty) {
+      final parsedIp = InternetAddress.tryParse(cleanSrv);
+      if (parsedIp != null) {
+        final suffix =
+            parsedIp.type == InternetAddressType.IPv6 ? '/128' : '/32';
+        final cidr = '${parsedIp.address}$suffix';
+        if (!directIps.contains(cidr)) directIps.add(cidr);
+      }
+    }
+    json['routing'] = {
+      'domainStrategy': 'AsIs',
+      'rules': [
+        {
+          'type': 'field',
+          'network': 'udp',
+          'port': '443',
+          'outboundTag': 'block',
+        },
+        {
+          'type': 'field',
+          'ip': directIps,
+          'outboundTag': 'direct',
+        },
+      ],
+    };
   }
 
   /// Construit un JSON Xray VLESS complet de secours si parseFromURL échoue
@@ -2858,12 +3222,35 @@ class _HomeScreenState extends State<HomeScreen>
         );
       }
 
-      // Garantir des serveurs DNS valides dans le tunnel Xray Android
-      if (json["dns"] is! Map || (json["dns"]["servers"] is! List) || (json["dns"]["servers"] as List).isEmpty) {
-        json["dns"] = {
-          "servers": ["1.1.1.1", "8.8.8.8"],
-        };
+      // Appliquer toutes les optimisations de vitesse Xray (buffers, sockopt,
+      // blocage QUIC UDP 443, DNS IPv4 en cache, ALPN http/1.1 pour WS).
+      String? resolvedServerAddr = vlessDetails?['server'];
+      String? resolvedNetwork = vlessDetails?['type'];
+      if (json['outbounds'] is List && (json['outbounds'] as List).isNotEmpty) {
+        final ob0 = (json['outbounds'] as List)[0];
+        if (ob0 is Map) {
+          final st = ob0['streamSettings'];
+          if (st is Map && resolvedNetwork == null) {
+            resolvedNetwork = st['network']?.toString();
+          }
+          final setts = ob0['settings'];
+          if (resolvedServerAddr == null && setts is Map) {
+            if (setts['vnext'] is List && (setts['vnext'] as List).isNotEmpty) {
+              resolvedServerAddr =
+                  (setts['vnext'] as List)[0]['address']?.toString();
+            } else if (setts['servers'] is List &&
+                (setts['servers'] as List).isNotEmpty) {
+              resolvedServerAddr =
+                  (setts['servers'] as List)[0]['address']?.toString();
+            }
+          }
+        }
       }
+      _applyXraySpeedOptimizations(
+        json,
+        serverHost: resolvedServerAddr,
+        network: resolvedNetwork,
+      );
 
       return jsonEncode(json);
     } catch (e) {
@@ -2872,10 +3259,324 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Future<List<String>> _getEffectiveProxyBlockedApps() async {
+    final effectiveBlockedApps = List<String>.from(blockedApps);
+    String pkg = _cachedPackageName ?? '';
+    if (pkg.isEmpty) {
+      try {
+        final info = await PackageInfo.fromPlatform();
+        pkg = info.packageName;
+        if (pkg.isNotEmpty) _cachedPackageName = pkg;
+      } catch (_) {
+        pkg = 'com.kco4p.kco4p_vpn';
+      }
+    }
+    if (pkg.isNotEmpty && !effectiveBlockedApps.contains(pkg)) {
+      effectiveBlockedApps.add(pkg);
+    }
+    return effectiveBlockedApps;
+  }
+
+  void _handleUnexpectedTunnelLoss(String reason, {bool forceRestart = false}) {
+    if (!mounted || !_userWantsConnected || !autoReconnect) return;
+    if (_isPanelSuspended || isQuotaExhausted) return;
+    if (lockedExpireDate != null && DateTime.now().isAfter(lockedExpireDate!)) {
+      return;
+    }
+    unawaited(
+      _scheduleAutoReconnect(
+        reason: reason,
+        forceStopFirst: forceRestart,
+        immediate: forceRestart,
+      ),
+    );
+  }
+
+  Future<void> _scheduleAutoReconnect({
+    required String reason,
+    bool forceStopFirst = false,
+    bool immediate = false,
+    bool isSilentInitialRetry = false,
+  }) async {
+    if (!mounted || !_userWantsConnected) return;
+    if (_isPanelSuspended || isQuotaExhausted) {
+      _userWantsConnected = false;
+      _cancelReconnectTimer();
+      return;
+    }
+    if (lockedExpireDate != null && DateTime.now().isAfter(lockedExpireDate!)) {
+      _userWantsConnected = false;
+      _cancelReconnectTimer();
+      return;
+    }
+
+    final raw = isLocked ? (lockedConfig ?? "") : configCtrl.text.trim();
+    final host = isLocked ? (lockedHost ?? "") : hostCtrl.text.trim();
+    final isProxyUri = VlessWsProxyConfig.isProxyUri(raw);
+    final inSilentMode = _isVlessWsProxyMode || isProxyUri;
+
+    // Sur le démarrage du mode Silent Tunnel (Proxy -> Target), on réessaie
+    // TOUJOURS jusqu'à connexion établie (même sans action manuelle).
+    if (!inSilentMode && !autoReconnect) return;
+    if (_connectAttemptInFlight && !forceStopFirst) return;
+    if (_reconnectTimer != null && !immediate) return;
+
+    _cancelReconnectTimer();
+    if (forceStopFirst) {
+      _startingV2RayUntil = DateTime.now().add(const Duration(seconds: 6));
+      _stopV2RayHealthMonitor();
+      try {
+        await VlessWsProxyService.instance.stop();
+      } catch (_) {}
+      try {
+        await v2ray.stopV2Ray();
+      } catch (_) {}
+    }
+
+    if (!mounted || !_userWantsConnected) return;
+
+    _reconnectAttempts++;
+    const delaysMs = [1000, 1500, 2000, 3000, 5000];
+    final delayMs = immediate
+        ? 400
+        : delaysMs[(_reconnectAttempts - 1).clamp(0, delaysMs.length - 1)];
+
+    final label = isSilentInitialRetry || inSilentMode
+        ? "TENTATIVE #$_reconnectAttempts..."
+        : "RECONNEXION #$_reconnectAttempts...";
+
+    setState(() {
+      _isReconnecting = true;
+      enCours = true;
+      estConnecte = false;
+      statut = label;
+    });
+    _rotateController.repeat();
+    _electricController.repeat();
+    addLog(
+      "$reason (tentative #$_reconnectAttempts dans ${(delayMs / 1000).toStringAsFixed(1)}s)",
+    );
+
+    _reconnectTimer = Timer(Duration(milliseconds: delayMs), () {
+      _reconnectTimer = null;
+      if (!mounted || !_userWantsConnected) return;
+      if (inSilentMode) {
+        final proxyCfg = VlessWsProxyConfig.fromUri(raw);
+        if (proxyCfg != null && proxyCfg.validate() == null) {
+          unawaited(_connectVlessWsProxy(proxyCfg: proxyCfg, isRetry: true));
+        } else {
+          _userWantsConnected = false;
+          setState(() {
+            enCours = false;
+            estConnecte = false;
+            _isReconnecting = false;
+            statut = "CONFIG INVALIDE";
+          });
+          _rotateController.stop();
+          _electricController.stop();
+        }
+      } else {
+        unawaited(_connectV2Ray(raw: raw, host: host, isRetry: true));
+      }
+    });
+  }
+
+  Future<void> _connectVlessWsProxy({
+    required VlessWsProxyConfig proxyCfg,
+    bool isRetry = false,
+  }) async {
+    if (!mounted || !_userWantsConnected || _connectAttemptInFlight) return;
+    _connectAttemptInFlight = true;
+
+    if (!isRetry) {
+      _reconnectAttempts = 0;
+      setState(() {
+        enCours = true;
+        estConnecte = false;
+        _isReconnecting = false;
+        statut = "CONNEXION...";
+      });
+      _rotateController.repeat();
+      _electricController.repeat();
+    } else {
+      setState(() {
+        enCours = true;
+        estConnecte = false;
+        statut = "TENTATIVE #$_reconnectAttempts...";
+      });
+      _rotateController.repeat();
+      _electricController.repeat();
+    }
+
+    try {
+      if (!isRetry) {
+        final ok = await v2ray.requestPermission();
+        if (!ok) {
+          _userWantsConnected = false;
+          _cancelReconnectTimer();
+          addLog("Permission VPN refusée par l'utilisateur");
+          setState(() {
+            enCours = false;
+            _isReconnecting = false;
+            statut = "PERMISSION REFUSÉE";
+          });
+          _rotateController.stop();
+          _electricController.stop();
+          return;
+        }
+      }
+
+      if (!mounted || !_userWantsConnected) return;
+
+      final xrayJson = await VlessWsProxyService.instance.prepareAndStart(
+        config: proxyCfg,
+        onLog: addLog,
+        onConnectionLost: (reason) =>
+            _handleUnexpectedTunnelLoss(reason, forceRestart: true),
+        dnsServer: dnsServer,
+        connectTimeout: const Duration(seconds: 8),
+      );
+      if (!mounted || !_userWantsConnected) {
+        await VlessWsProxyService.instance.stop();
+        return;
+      }
+
+      HotspotProxyService.instance.setUpstreamPorts(
+        httpPort: VlessWsProxyService.instance.localHttpPort,
+        socksPort: VlessWsProxyService.instance.localSocksPort,
+      );
+
+      final effectiveBlockedApps = await _getEffectiveProxyBlockedApps();
+      if (!mounted || !_userWantsConnected) {
+        await VlessWsProxyService.instance.stop();
+        return;
+      }
+
+      _startingV2RayUntil = DateTime.now().add(const Duration(seconds: 12));
+      await v2ray.startV2Ray(
+        remark: notificationName,
+        config: xrayJson,
+        blockedApps: effectiveBlockedApps,
+      );
+    } catch (e) {
+      _startingV2RayUntil = null;
+      await VlessWsProxyService.instance.stop();
+      if (!mounted || !_userWantsConnected) return;
+      // Silent Tunnel : continue de réessayer automatiquement jusqu'à
+      // ce que la connexion soit établie (ou que l'utilisateur arrête).
+      _connectAttemptInFlight = false;
+      unawaited(
+        _scheduleAutoReconnect(
+          reason: "Échec Silent Tunnel : $e",
+          isSilentInitialRetry: true,
+        ),
+      );
+    } finally {
+      _connectAttemptInFlight = false;
+    }
+  }
+
+  Future<void> _connectV2Ray({
+    required String raw,
+    required String host,
+    bool isRetry = false,
+  }) async {
+    if (!mounted || !_userWantsConnected || _connectAttemptInFlight) return;
+    _connectAttemptInFlight = true;
+
+    final config = buildFinalConfig(raw, host);
+    if (config == null) {
+      _connectAttemptInFlight = false;
+      _userWantsConnected = false;
+      _cancelReconnectTimer();
+      setState(() {
+        statut = "CONFIG INVALIDE";
+        enCours = false;
+        estConnecte = false;
+        _isReconnecting = false;
+      });
+      _rotateController.stop();
+      _electricController.stop();
+      addLog("Configuration invalide");
+      showSnack("Format de configuration invalide", red);
+      return;
+    }
+
+    setState(() {
+      enCours = true;
+      estConnecte = false;
+      statut = isRetry ? "RECONNEXION #$_reconnectAttempts..." : "CONNEXION...";
+    });
+    _rotateController.repeat();
+    _electricController.repeat();
+    if (!isRetry) {
+      _reconnectAttempts = 0;
+      addLog("Lancement XB TUNNEL...");
+    }
+
+    try {
+      if (!isRetry) {
+        final ok = await v2ray.requestPermission();
+        if (!ok) {
+          _userWantsConnected = false;
+          _cancelReconnectTimer();
+          addLog("Permission VPN refusée par l'utilisateur");
+          setState(() {
+            enCours = false;
+            _isReconnecting = false;
+            statut = "PERMISSION REFUSÉE";
+          });
+          _rotateController.stop();
+          _electricController.stop();
+          return;
+        }
+      }
+      if (!mounted || !_userWantsConnected) return;
+      addLog("Activation du tunnel sécurisé...");
+      _startingV2RayUntil = DateTime.now().add(const Duration(seconds: 10));
+      await v2ray.startV2Ray(
+        remark: notificationName,
+        config: config,
+        blockedApps: blockedApps,
+      );
+    } catch (e) {
+      _startingV2RayUntil = null;
+      if (!mounted || !_userWantsConnected) return;
+      _connectAttemptInFlight = false;
+      if (autoReconnect) {
+        unawaited(
+          _scheduleAutoReconnect(
+            reason: "Échec V2Ray : $e",
+          ),
+        );
+      } else {
+        _userWantsConnected = false;
+        addLog("Échec: $e");
+        setState(() {
+          enCours = false;
+          estConnecte = false;
+          _isReconnecting = false;
+          statut = "ÉCHEC DE CONNEXION";
+        });
+        _rotateController.stop();
+        _electricController.stop();
+        showSnack("Erreur lors du lancement du VPN", red);
+      }
+    } finally {
+      _connectAttemptInFlight = false;
+    }
+  }
+
   /// Bascule la connexion VPN
   Future<void> toggle() async {
-    if (estConnecte || enCours) {
+    if (estConnecte || enCours || _userWantsConnected) {
       addLog("Arrêt du tunnel XB TUNNEL...");
+      _userWantsConnected = false;
+      _isReconnecting = false;
+      _connectAttemptInFlight = false;
+      _reconnectAttempts = 0;
+      _cancelReconnectTimer();
+      _stopV2RayHealthMonitor();
       _startingV2RayUntil = null;
       await _pushConsumedBytesToPanel(force: true);
       try {
@@ -2892,10 +3593,13 @@ class _HomeScreenState extends State<HomeScreen>
         statut = "DÉCONNECTÉ";
         currentUpSpeed = 0;
         currentDownSpeed = 0;
+        _hasBaselineTrafficSample = false;
+        _lastSpeedSampleAt = null;
         connectedAt = null;
         connectionTime = "00:00";
         _pulseController.stop();
         _rotateController.stop();
+        _electricController.stop();
       });
       addLog("Déconnecté - Session totale: ${formatBytes(uploadTotal + downloadTotal)}");
       return;
@@ -2969,69 +3673,8 @@ class _HomeScreenState extends State<HomeScreen>
         unawaited(_saveSelectedMode(kModeVlessWsProxy));
       }
 
-      setState(() {
-        enCours = true;
-        statut = "CONNEXION...";
-      });
-      _rotateController.repeat();
-
-      try {
-        final ok = await v2ray.requestPermission();
-        if (!ok) {
-          addLog("Permission VPN refusée par l'utilisateur");
-          setState(() {
-            enCours = false;
-            statut = "PERMISSION REFUSÉE";
-          });
-          _rotateController.stop();
-          return;
-        }
-
-        final xrayJson = await VlessWsProxyService.instance.prepareAndStart(
-          config: proxyCfg,
-          onLog: addLog,
-        );
-        HotspotProxyService.instance.setUpstreamPorts(
-          httpPort: VlessWsProxyService.instance.localHttpPort,
-          socksPort: VlessWsProxyService.instance.localSocksPort,
-        );
-
-        // Exclure notre propre app du TUN afin que les RawSocket Dart vers le
-        // proxy (ex: 157.240.196.32:8080) sortent directement sur le réseau
-        // mobile au lieu de boucler dans le VPN (ce qui bloquait tout le trafic).
-        // Loopback 127.0.0.1 reste accessible pour Xray et le HTTP Ping.
-        final effectiveBlockedApps = List<String>.from(blockedApps);
-        try {
-          final info = await PackageInfo.fromPlatform();
-          if (info.packageName.isNotEmpty &&
-              !effectiveBlockedApps.contains(info.packageName)) {
-            effectiveBlockedApps.add(info.packageName);
-          }
-        } catch (_) {
-          const fallbackPkg = 'com.kco4p.kco4p_vpn';
-          if (!effectiveBlockedApps.contains(fallbackPkg)) {
-            effectiveBlockedApps.add(fallbackPkg);
-          }
-        }
-
-        _startingV2RayUntil = DateTime.now().add(const Duration(seconds: 12));
-        await v2ray.startV2Ray(
-          remark: notificationName,
-          config: xrayJson,
-          blockedApps: effectiveBlockedApps,
-        );
-      } catch (e) {
-        _startingV2RayUntil = null;
-        await VlessWsProxyService.instance.stop();
-        addLog("Échec: $e");
-        setState(() {
-          enCours = false;
-          estConnecte = false;
-          statut = "ÉCHEC DE CONNEXION";
-        });
-        _rotateController.stop();
-        showSnack("Échec de connexion au serveur", red);
-      }
+      _userWantsConnected = true;
+      await _connectVlessWsProxy(proxyCfg: proxyCfg, isRetry: false);
       return;
     }
 
@@ -3084,53 +3727,8 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
 
-    final config = buildFinalConfig(raw, host);
-    if (config == null) {
-      setState(() {
-        statut = "CONFIG INVALIDE";
-        enCours = false;
-        estConnecte = false;
-      });
-      _rotateController.stop();
-      addLog("Configuration invalide");
-      showSnack("Format de configuration invalide", red);
-      return;
-    }
-
-    setState(() {
-      enCours = true;
-      statut = "CONNEXION...";
-    });
-    _rotateController.repeat();
-    addLog("Lancement XB TUNNEL...");
-
-    try {
-      final ok = await v2ray.requestPermission();
-      if (!ok) {
-        addLog("Permission VPN refusée par l'utilisateur");
-        setState(() {
-          enCours = false;
-          statut = "PERMISSION REFUSÉE";
-        });
-        _rotateController.stop();
-        return;
-      }
-      addLog("Activation du tunnel sécurisé...");
-      await v2ray.startV2Ray(
-        remark: notificationName,
-        config: config,
-        blockedApps: blockedApps,
-      );
-    } catch (e) {
-      addLog("Échec: $e");
-      setState(() {
-        enCours = false;
-        estConnecte = false;
-        statut = "ÉCHEC DE CONNEXION";
-      });
-      _rotateController.stop();
-      showSnack("Erreur lors du lancement du VPN", red);
-    }
+    _userWantsConnected = true;
+    await _connectV2Ray(raw: raw, host: host, isRetry: false);
   }
 
   // ========== AUTO-CONFIGURATION SANS SAISIE MANUELLE ==========
@@ -3630,7 +4228,17 @@ class _HomeScreenState extends State<HomeScreen>
     );
     if (confirm != true) return;
 
-    if (estConnecte || enCours) await v2ray.stopV2Ray();
+    _userWantsConnected = false;
+    _cancelReconnectTimer();
+    _stopV2RayHealthMonitor();
+    if (estConnecte || enCours) {
+      try {
+        await v2ray.stopV2Ray();
+      } catch (_) {}
+      try {
+        await VlessWsProxyService.instance.stop();
+      } catch (_) {}
+    }
 
     final p = await SharedPreferences.getInstance();
     await p.remove('isLocked');
@@ -3725,9 +4333,15 @@ class _HomeScreenState extends State<HomeScreen>
     if (confirm != true) return;
 
     // Arrêter le VPN s'il tourne
+    _userWantsConnected = false;
+    _cancelReconnectTimer();
+    _stopV2RayHealthMonitor();
     if (estConnecte || enCours) {
       try {
         await v2ray.stopV2Ray();
+      } catch (_) {}
+      try {
+        await VlessWsProxyService.instance.stop();
       } catch (_) {}
     }
 
@@ -3766,6 +4380,8 @@ class _HomeScreenState extends State<HomeScreen>
       lastDownSession = 0;
       currentUpSpeed = 0;
       currentDownSpeed = 0;
+      _hasBaselineTrafficSample = false;
+      _lastSpeedSampleAt = null;
       uploadPoints.clear();
       downloadPoints.clear();
       connectionTime = "00:00";
@@ -4569,11 +5185,11 @@ class _HomeScreenState extends State<HomeScreen>
           end: Alignment.bottomCenter,
           colors: estConnecte
               ? (isBlue
-                  ? const [Color(0xFF0B3B45), Color(0xFF0A273D), Color(0xFF061A29)]
+                  ? const [Color(0xFF0B3B45), Color(0xFF111A2E), Color(0xFF0B1120)]
                   : const [Color(0xFFECFCF5), Color(0xFFF0F9FF), Colors.white])
               : (enCours
                   ? (isBlue
-                      ? const [Color(0xFF0C3A57), Color(0xFF0A273D), Color(0xFF061A29)]
+                      ? const [Color(0xFF0C3A57), Color(0xFF111A2E), Color(0xFF0B1120)]
                       : const [Color(0xFFE0F2FE), Color(0xFFECFDF5), Colors.white])
                   : [card, card]),
         ),
@@ -4723,7 +5339,7 @@ class _HomeScreenState extends State<HomeScreen>
                                       ? Colors.white.withOpacity(0.8)
                                       : (isBlue
                                           ? const Color(0xFF10B981).withOpacity(0.45)
-                                          : const Color(0xFFBAE6FD)))),
+                                          : const Color(0xFFBFDBFE)))),
                           width: 1.6,
                         ),
                         boxShadow: [
@@ -4862,7 +5478,7 @@ class _HomeScreenState extends State<HomeScreen>
                 "Num du dev : 237687960259",
                 style: TextStyle(
                   color: isBlue
-                      ? const Color(0xFF7DD3FC)
+                      ? const Color(0xFF60A5FA)
                       : const Color(0xFF0284C7),
                   fontSize: 12,
                   fontFamily: 'monospace',
@@ -4876,7 +5492,7 @@ class _HomeScreenState extends State<HomeScreen>
           // Bandeau Pro Download / Upload en direct
           Container(
             decoration: BoxDecoration(
-              color: isBlue ? const Color(0xFF08152C) : const Color(0xFFF6F8FC),
+              color: isBlue ? const Color(0xFF0B1120) : const Color(0xFFF6F8FC),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: border),
             ),
@@ -5151,14 +5767,14 @@ class _HomeScreenState extends State<HomeScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: isBlue
-                    ? const [Color(0xFF061A29), Color(0xFF082235)]
+                    ? const [Color(0xFF0B1120), Color(0xFF082235)]
                     : const [Colors.white, Color(0xFFEFF9FB)],
               ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: isBlue
-                    ? const Color(0xFF1E5D70)
-                    : const Color(0xFFBAE6FD),
+                    ? const Color(0xFF1E2D4A)
+                    : const Color(0xFFBFDBFE),
               ),
             ),
             child: CustomPaint(
@@ -5197,7 +5813,7 @@ class _HomeScreenState extends State<HomeScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: isBlue ? const Color(0xFF061A29) : const Color(0xFFF3FAFD),
+        color: isBlue ? const Color(0xFF0B1120) : const Color(0xFFF3FAFD),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border.withOpacity(0.75)),
       ),
@@ -5541,7 +6157,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _SplitAppEntry(name: 'Gmail', packageName: 'com.google.android.gm', category: 'Système', icon: Icons.mail_rounded, color: Color(0xFFEA4335)),
     _SplitAppEntry(name: 'Google Maps', packageName: 'com.google.android.apps.maps', category: 'Système', icon: Icons.map_rounded, color: Color(0xFF34A853)),
     _SplitAppEntry(name: 'Play Store', packageName: 'com.android.vending', category: 'Système', icon: Icons.shopping_bag_rounded, color: Color(0xFF00A1F1)),
-    _SplitAppEntry(name: 'Orange Money', packageName: 'com.orange.myorange.ocm', category: 'Finance', icon: Icons.account_balance_wallet_rounded, color: Color(0xFFFF7900)),
+    _SplitAppEntry(name: 'Orange Money', packageName: 'com.orange.myorange.ocm', category: 'Finance', icon: Icons.account_balance_wallet_rounded, color: Color(0xFF2563EB)),
     _SplitAppEntry(name: 'MTN MoMo', packageName: 'com.mtn.momo', category: 'Finance', icon: Icons.payments_rounded, color: Color(0xFFF59E0B)),
     _SplitAppEntry(name: 'Zoom', packageName: 'us.zoom.videomeetings', category: 'Messagerie', icon: Icons.videocam_rounded, color: Color(0xFF2D8CFF)),
     _SplitAppEntry(name: 'X (Twitter)', packageName: 'com.twitter.android', category: 'Réseaux', icon: Icons.share_rounded, color: Color(0xFF64748B)),
@@ -5562,14 +6178,14 @@ class _SettingsPageState extends State<SettingsPage> {
   bool get isBlue => localThemeMode == 1;
   bool get isLight => !isBlue;
 
-  Color get bg => isBlue ? const Color(0xFF061A29) : const Color(0xFFF3FAFD);
-  Color get card => isBlue ? const Color(0xFF0A273D) : Colors.white;
-  Color get surface => isBlue ? const Color(0xFF0F3A52) : const Color(0xFFE6F4F9);
+  Color get bg => isBlue ? const Color(0xFF0B1120) : const Color(0xFFF3FAFD);
+  Color get card => isBlue ? const Color(0xFF111A2E) : Colors.white;
+  Color get surface => isBlue ? const Color(0xFF18233C) : const Color(0xFFE6F4F9);
   Color get text => isBlue ? const Color(0xFFF0FAFF) : const Color(0xFF0A2540);
-  Color get text2 => isBlue ? const Color(0xFF93D3D8) : const Color(0xFF3D5E78);
+  Color get text2 => isBlue ? const Color(0xFF94A3B8) : const Color(0xFF3D5E78);
   Color get border =>
-      isBlue ? const Color(0xFF1E5D70) : const Color(0xFFD0E7EE);
-  Color get orangeAccent => const Color(0xFFFF7900);
+      isBlue ? const Color(0xFF1E2D4A) : const Color(0xFFD0E7EE);
+  Color get orangeAccent => const Color(0xFF2563EB);
 
   @override
   void initState() {
@@ -6154,13 +6770,13 @@ class _LogsScreenState extends State<LogsScreen> {
   String _search = '';
 
   bool get isBlue => !widget.isLight;
-  Color get bg => isBlue ? const Color(0xFF091A38) : const Color(0xFFF4F7FB);
-  Color get card => isBlue ? const Color(0xFF0F254E) : Colors.white;
+  Color get bg => isBlue ? const Color(0xFF0B1120) : const Color(0xFFF4F7FB);
+  Color get card => isBlue ? const Color(0xFF111A2E) : Colors.white;
   Color get surface => isBlue ? const Color(0xFF163266) : const Color(0xFFEEF2F7);
   Color get text => isBlue ? Colors.white : const Color(0xFF0F172A);
   Color get text2 => isBlue ? const Color(0xFF96B8EE) : const Color(0xFF475569);
   Color get border => isBlue ? const Color(0xFF214482) : const Color(0xFFE2E8F0);
-  Color get orangeAccent => const Color(0xFFFF7900);
+  Color get orangeAccent => const Color(0xFF2563EB);
 
   String _classify(String log) {
     if (log.contains("Erreur") ||
@@ -6569,14 +7185,14 @@ class _ExportPageState extends State<ExportPage> {
   String? generatedLink;
 
   bool get isLight => widget.isLight;
-  Color get bg => isLight ? const Color(0xFFF4F7FB) : const Color(0xFF091A38);
-  Color get card => isLight ? Colors.white : const Color(0xFF0F254E);
+  Color get bg => isLight ? const Color(0xFFF4F7FB) : const Color(0xFF0B1120);
+  Color get card => isLight ? Colors.white : const Color(0xFF111A2E);
   Color get surface => isLight ? const Color(0xFFEEF2F7) : const Color(0xFF163266);
   Color get border => isLight ? const Color(0xFFE2E8F0) : const Color(0xFF214482);
   Color get text => isLight ? const Color(0xFF0F172A) : Colors.white;
   Color get text2 => isLight ? const Color(0xFF475569) : const Color(0xFF96B8EE);
   Color get text3 => isLight ? const Color(0xFF94A3B8) : const Color(0xFF6B93D6);
-  Color get orangeAccent => const Color(0xFFFF7900);
+  Color get orangeAccent => const Color(0xFF2563EB);
 
   void generateOrangeLink() {
     if (nameCtrl.text.trim().isEmpty) {
@@ -7171,15 +7787,31 @@ class _TrafficGraphPainter extends CustomPainter {
       0.0,
     ].reduce((a, b) => a > b ? a : b);
 
-    final double maxVal = max(40.0, (rawPeak * 1.18).ceilToDouble());
+    final double rawMax = max(80.0, rawPeak * 1.18);
+    const List<double> niceSteps = [
+      100,
+      250,
+      500,
+      1024,
+      2048,
+      4096,
+      8192,
+      10240,
+      20480,
+      51200,
+    ];
+    final double maxVal = niceSteps.firstWhere(
+      (step) => step >= rawMax,
+      orElse: () => (rawMax / 10240).ceil() * 10240.0,
+    );
     final gridColor = isLight
-        ? const Color(0xFF0E7490).withOpacity(0.14)
-        : const Color(0xFF6ED2E0).withOpacity(0.15);
+        ? const Color(0xFF0F172A).withOpacity(0.08)
+        : const Color(0xFF94A3B8).withOpacity(0.12);
     final axisColor = isLight
-        ? const Color(0xFF0E7490).withOpacity(0.26)
-        : const Color(0xFF93D3D8).withOpacity(0.26);
+        ? const Color(0xFF0F172A).withOpacity(0.16)
+        : const Color(0xFF94A3B8).withOpacity(0.24);
     final labelColor =
-        isLight ? const Color(0xFF4E6E82) : const Color(0xFF93D3D8);
+        isLight ? const Color(0xFF64748B) : const Color(0xFF8B9BB4);
 
     // Grille horizontale ultra-fine + labels axe Y
     const steps = 4;
@@ -7350,7 +7982,7 @@ class _TrafficGraphPainter extends CustomPainter {
               p,
               2.3,
               Paint()
-                ..color = isLight ? Colors.white : const Color(0xFF061A29)
+                ..color = isLight ? Colors.white : const Color(0xFF0B1120)
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = 1.0,
             );
@@ -7581,7 +8213,7 @@ class _ElectricVpnPainter extends CustomPainter {
       outerR,
       Paint()
         ..color = isBlue
-            ? const Color(0xFF93D3D8).withOpacity(0.20)
+            ? const Color(0xFF94A3B8).withOpacity(0.20)
             : const Color(0xFF0284C7).withOpacity(0.14)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4,
@@ -7816,14 +8448,14 @@ class _HotspotSharePageState extends State<HotspotSharePage> {
   bool _detectingIp = false;
 
   bool get isLight => widget.isLight;
-  Color get bg => isLight ? const Color(0xFFF4F7FB) : const Color(0xFF091A38);
-  Color get card => isLight ? Colors.white : const Color(0xFF0F254E);
+  Color get bg => isLight ? const Color(0xFFF4F7FB) : const Color(0xFF0B1120);
+  Color get card => isLight ? Colors.white : const Color(0xFF111A2E);
   Color get surface => isLight ? const Color(0xFFEEF2F7) : const Color(0xFF163266);
   Color get text => isLight ? const Color(0xFF0F172A) : Colors.white;
   Color get text2 => isLight ? const Color(0xFF475569) : const Color(0xFF96B8EE);
   Color get text3 => isLight ? const Color(0xFF94A3B8) : const Color(0xFF6B93D6);
   Color get border => isLight ? const Color(0xFFE2E8F0) : const Color(0xFF214482);
-  Color get orangeAccent => const Color(0xFFFF7900);
+  Color get orangeAccent => const Color(0xFF2563EB);
   Color get green => const Color(0xFF10B981);
 
   @override

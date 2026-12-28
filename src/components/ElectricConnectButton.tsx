@@ -11,11 +11,10 @@ interface ElectricConnectButtonProps {
 }
 
 /**
- * Bouton VPN Vortex compact — Palette Vert + Bleu + Blanc :
- * - Compact et équilibré sur mobile et desktop.
- * - Déconnecté : anneaux vert émeraude & bleu océan au repos sur cœur blanc/profond.
- * - Connexion : rotation vortex rapide en dégradé bleu-vert.
- * - Connecté : vortex émeraude-bleu stabilisé avec bouclier blanc actif.
+ * Bouton de connexion VPN style Play Store Pro (NPV Tunnel / Proton / NordVPN) :
+ * - Palette sobre et professionnelle : Bleu Cobalt (#2563EB) au repos,
+ *   Émeraude (#10B981) protégé, Rouge (#EF4444) suspendu.
+ * - Anneaux de précision fluides (compositor-only: transform & opacity).
  */
 export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
   isConnected,
@@ -39,17 +38,13 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
     ? '#EF4444'
     : isConnected
     ? '#10B981'
-    : isConnecting
-    ? '#0284C7'
-    : '#0284C7';
+    : '#2563EB';
 
   const secondaryStroke = isSuspended
-    ? '#FCA5A5'
+    ? '#F87171'
     : isConnected
-    ? '#0EA5E9'
-    : isConnecting
-    ? '#10B981'
-    : '#10B981';
+    ? '#34D399'
+    : '#38BDF8';
 
   return (
     <div className="flex flex-col items-center justify-center w-full py-1">
@@ -65,9 +60,9 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
             ? 'Connexion VPN en cours'
             : 'Connecter le VPN Orange'
         }
-        className="group relative flex items-center justify-center w-[172px] h-[172px] sm:w-[186px] sm:h-[186px] rounded-full cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-[#072034] transition-transform duration-200 active:scale-[0.95]"
+        className="group relative flex items-center justify-center w-[178px] h-[178px] sm:w-[194px] sm:h-[194px] rounded-full cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-[#0B1120] transition-transform duration-200 active:scale-[0.95]"
       >
-        {/* Ambient Vortex Radial Glow (Vert + Bleu) */}
+        {/* Halo ambiant discret */}
         <div
           aria-hidden="true"
           className={`absolute inset-0 rounded-full pointer-events-none transition-all duration-500 ${
@@ -75,45 +70,45 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
               ? 'opacity-100 scale-110 animate-electric-corona'
               : isConnecting
               ? 'opacity-90 scale-105'
-              : 'opacity-50 group-hover:opacity-80'
+              : 'opacity-45 group-hover:opacity-75'
           }`}
           style={{
             background: isSuspended
-              ? 'radial-gradient(circle, rgba(239,68,68,0.28) 0%, rgba(239,68,68,0.08) 46%, transparent 72%)'
+              ? 'radial-gradient(circle, rgba(239,68,68,0.26) 0%, rgba(239,68,68,0.06) 48%, transparent 72%)'
               : isConnected
-              ? 'radial-gradient(circle, rgba(16,185,129,0.38) 0%, rgba(14,165,233,0.20) 48%, transparent 74%)'
+              ? 'radial-gradient(circle, rgba(16,185,129,0.34) 0%, rgba(16,185,129,0.08) 48%, transparent 74%)'
               : isConnecting
-              ? 'radial-gradient(circle, rgba(2,132,199,0.32) 0%, rgba(16,185,129,0.18) 48%, transparent 74%)'
+              ? 'radial-gradient(circle, rgba(37,99,235,0.32) 0%, rgba(56,189,248,0.10) 48%, transparent 74%)'
               : isBlue
-              ? 'radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(14,165,233,0.14) 50%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(2,132,199,0.16) 0%, rgba(16,185,129,0.12) 50%, transparent 74%)',
+              ? 'radial-gradient(circle, rgba(37,99,235,0.22) 0%, rgba(37,99,235,0.05) 50%, transparent 74%)'
+              : 'radial-gradient(circle, rgba(37,99,235,0.14) 0%, rgba(37,99,235,0.03) 50%, transparent 74%)',
           }}
         />
 
-        {/* Expanding Pulse Waves when Connected */}
+        {/* Ondes d'expansion en état protégé */}
         {isConnected && (
           <>
             <span
               aria-hidden="true"
-              className="absolute inset-2 rounded-full border border-emerald-400/65 pointer-events-none animate-electric-wave"
+              className="absolute inset-2 rounded-full border border-emerald-400/55 pointer-events-none animate-electric-wave"
             />
             <span
               aria-hidden="true"
-              className="absolute inset-2 rounded-full border border-sky-400/50 pointer-events-none animate-electric-wave-delay"
+              className="absolute inset-2 rounded-full border border-emerald-500/35 pointer-events-none animate-electric-wave-delay"
             />
           </>
         )}
 
-        {/* Instant Connection Burst Shockwave */}
+        {/* Onde de choc instantanée à la connexion */}
         {isConnected && burstKey > 0 && (
           <span
             key={burstKey}
             aria-hidden="true"
-            className="absolute inset-0 rounded-full border-2 border-emerald-300/85 pointer-events-none animate-transform-burst"
+            className="absolute inset-0 rounded-full border-2 border-emerald-300/80 pointer-events-none animate-transform-burst"
           />
         )}
 
-        {/* Outer Vortex Precision Ring Assembly */}
+        {/* Anneau extérieur de précision */}
         <svg
           viewBox="0 0 220 220"
           className={`absolute inset-0 w-full h-full pointer-events-none ${
@@ -128,12 +123,12 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
           <defs>
             <linearGradient id="vortexArcMain" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={primaryStroke} stopOpacity="1" />
-              <stop offset="55%" stopColor={secondaryStroke} stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.15" />
+              <stop offset="60%" stopColor={secondaryStroke} stopOpacity="0.88" />
+              <stop offset="100%" stopColor={primaryStroke} stopOpacity="0.12" />
             </linearGradient>
             <linearGradient id="vortexArcSub" x1="100%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={secondaryStroke} stopOpacity="0.9" />
-              <stop offset="100%" stopColor={primaryStroke} stopOpacity="0.1" />
+              <stop offset="0%" stopColor={secondaryStroke} stopOpacity="0.85" />
+              <stop offset="100%" stopColor={primaryStroke} stopOpacity="0.08" />
             </linearGradient>
           </defs>
 
@@ -142,7 +137,7 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
             cy="110"
             r="99"
             fill="none"
-            stroke={isBlue ? 'rgba(186,230,253,0.18)' : 'rgba(2,132,199,0.14)'}
+            stroke={isBlue ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.09)'}
             strokeWidth="1.4"
           />
 
@@ -152,16 +147,16 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
             r="99"
             fill="none"
             stroke="url(#vortexArcMain)"
-            strokeWidth={isConnected || isConnecting ? '3.5' : '2.4'}
+            strokeWidth={isConnected || isConnecting ? '3.4' : '2.4'}
             strokeLinecap="round"
-            strokeDasharray="150 165 110 190"
+            strokeDasharray="155 160 110 190"
             opacity={isConnected || isConnecting ? 1 : 0.72}
           />
 
-          {Array.from({ length: 20 }).map((_, i) => {
-            const angle = (i * 18 * Math.PI) / 180;
-            const r1 = i % 2 === 0 ? 89 : 91.5;
-            const r2 = 94.5;
+          {Array.from({ length: 24 }).map((_, i) => {
+            const angle = (i * 15 * Math.PI) / 180;
+            const r1 = i % 3 === 0 ? 89 : 92;
+            const r2 = 95;
             const x1 = 110 + r1 * Math.cos(angle);
             const y1 = 110 + r1 * Math.sin(angle);
             const x2 = 110 + r2 * Math.cos(angle);
@@ -175,19 +170,19 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
                 y2={y2}
                 stroke={
                   isConnected
-                    ? 'rgba(16,185,129,0.65)'
+                    ? 'rgba(16,185,129,0.52)'
                     : isBlue
-                    ? 'rgba(125,211,252,0.34)'
-                    : 'rgba(2,132,199,0.30)'
+                    ? 'rgba(148,163,184,0.28)'
+                    : 'rgba(37,99,235,0.22)'
                 }
-                strokeWidth={i % 2 === 0 ? '1.8' : '1'}
+                strokeWidth={i % 3 === 0 ? '1.6' : '1'}
                 strokeLinecap="round"
               />
             );
           })}
         </svg>
 
-        {/* Counter-Rotating Inner Vortex Blades */}
+        {/* Anneau interne contre-rotatif */}
         <svg
           viewBox="0 0 220 220"
           className={`absolute inset-0 w-full h-full pointer-events-none ${
@@ -201,39 +196,39 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
             r="80"
             fill="none"
             stroke="url(#vortexArcSub)"
-            strokeWidth={isConnected ? '2.6' : '1.8'}
+            strokeWidth={isConnected ? '2.4' : '1.6'}
             strokeLinecap="round"
-            strokeDasharray="88 76 56 90"
-            opacity={isConnected ? 0.92 : isConnecting ? 0.85 : 0.4}
+            strokeDasharray="90 78 58 92"
+            opacity={isConnected ? 0.9 : isConnecting ? 0.85 : 0.35}
           />
         </svg>
 
-        {/* Compact Solid Tactile Vortex Core (Vert + Bleu + Blanc) */}
+        {/* Cœur tactile du bouton */}
         <div
-          className={`relative z-10 flex flex-col items-center justify-center w-[118px] h-[118px] sm:w-[128px] sm:h-[128px] rounded-full border transition-all duration-300 ${
+          className={`relative z-10 flex flex-col items-center justify-center w-[122px] h-[122px] sm:w-[132px] sm:h-[132px] rounded-full border transition-all duration-300 ${
             isSuspended
-              ? 'bg-gradient-to-b from-red-500 to-red-700 border-red-200/70 text-white shadow-[0_12px_28px_rgba(239,68,68,0.38)]'
+              ? 'bg-gradient-to-b from-red-500 to-red-700 border-red-300/60 text-white shadow-[0_14px_30px_rgba(239,68,68,0.35)]'
               : isConnected
-              ? 'bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-600 border-white/60 text-white shadow-[0_14px_34px_rgba(16,185,129,0.42),inset_0_2px_6px_rgba(255,255,255,0.35)]'
+              ? 'bg-gradient-to-b from-emerald-500 to-emerald-700 border-emerald-200/50 text-white shadow-[0_16px_36px_rgba(16,185,129,0.40),inset_0_2px_6px_rgba(255,255,255,0.28)]'
               : isConnecting
-              ? 'bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-500 border-white/60 text-white shadow-[0_14px_32px_rgba(2,132,199,0.38),inset_0_2px_6px_rgba(255,255,255,0.32)]'
+              ? 'bg-gradient-to-b from-blue-500 to-blue-700 border-blue-200/50 text-white shadow-[0_14px_32px_rgba(37,99,235,0.38),inset_0_2px_6px_rgba(255,255,255,0.25)]'
               : isBlue
-              ? 'bg-gradient-to-br from-[#0E3F6B] via-[#0B3256] to-[#073B3E] border-emerald-400/40 text-white shadow-[0_14px_30px_rgba(2,18,32,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)] group-hover:border-emerald-300/70'
-              : 'bg-gradient-to-br from-white via-[#F4FBFF] to-[#ECFDF5] border-sky-200/90 text-slate-900 shadow-[0_12px_28px_rgba(2,132,199,0.14),inset_0_2px_4px_rgba(255,255,255,0.95)] group-hover:border-emerald-400/70 group-hover:shadow-[0_14px_32px_rgba(16,185,129,0.20)]'
+              ? 'bg-gradient-to-b from-[#1A2844] to-[#0F172A] border-blue-500/35 text-white shadow-[0_16px_34px_rgba(2,6,23,0.65),inset_0_1px_1px_rgba(255,255,255,0.12)] group-hover:border-blue-400/65 group-hover:from-[#1E3156]'
+              : 'bg-gradient-to-b from-white to-slate-50 border-slate-200 text-slate-900 shadow-[0_12px_28px_rgba(15,23,42,0.10),inset_0_2px_4px_rgba(255,255,255,0.95)] group-hover:border-blue-400/70 group-hover:shadow-[0_14px_32px_rgba(37,99,235,0.16)]'
           }`}
         >
           <span
             aria-hidden="true"
             className={`absolute inset-2 rounded-full border pointer-events-none ${
               isConnected || isConnecting || isSuspended
-                ? 'border-white/25'
+                ? 'border-white/20'
                 : isBlue
-                ? 'border-sky-300/20'
-                : 'border-sky-200/70'
+                ? 'border-slate-500/20'
+                : 'border-slate-200/80'
             }`}
           />
 
-          <div className="relative flex items-center justify-center mb-1 transition-transform duration-200 group-hover:scale-105">
+          <div className="relative flex items-center justify-center mb-1.5 transition-transform duration-200 group-hover:scale-105">
             {isSuspended ? (
               <ShieldOff size={34} strokeWidth={2.2} />
             ) : isConnected ? (
@@ -246,19 +241,19 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
                   isConnecting
                     ? 'text-white'
                     : isBlue
-                    ? 'text-emerald-300'
-                    : 'text-sky-600'
+                    ? 'text-blue-400'
+                    : 'text-blue-600'
                 }
               />
             )}
           </div>
 
           <span
-            className={`text-[10px] font-extrabold tracking-[0.12em] uppercase ${
+            className={`text-[10.5px] font-bold tracking-[0.10em] uppercase ${
               isConnected || isConnecting || isSuspended
                 ? 'text-white'
                 : isBlue
-                ? 'text-white'
+                ? 'text-slate-100'
                 : 'text-slate-800'
             }`}
           >
@@ -275,10 +270,10 @@ export const ElectricConnectButton: React.FC<ElectricConnectButtonProps> = ({
             <span
               className={`mt-0.5 text-[8.5px] font-mono font-semibold ${
                 isConnected || isConnecting || isSuspended
-                  ? 'text-white/85'
+                  ? 'text-white/80'
                   : isBlue
-                  ? 'text-emerald-200/85'
-                  : 'text-emerald-600'
+                  ? 'text-blue-300/80'
+                  : 'text-blue-600'
               }`}
             >
               {modeLabel}
