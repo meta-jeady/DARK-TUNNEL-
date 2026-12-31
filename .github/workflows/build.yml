@@ -24,12 +24,82 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'   # Version plus stable que 3.35.4
+          flutter-version: '3.24.5'
           channel: 'stable'
           cache: true
 
       - name: Flutter pub get
         run: flutter pub get
+
+      - name: Fix Android v1 embedding -> v2
+        run: |
+          set -e
+          # 1. Supprimer l'ancien registrant v1
+          rm -rf android/app/src/main/java/io/flutter/plugins
+
+          # 2. Réécrire MainActivity en v2 en gardant son package d'origine
+          MAIN_KT=$(find android/app/src/main -name "MainActivity.kt" | head -n 1)
+          MAIN_JAVA=$(find android/app/src/main -name "MainActivity.java" | head -n 1)
+          MAIN_FILE="${MAIN_KT:-$MAIN_JAVA}"
+
+          if [ -z "$MAIN_FILE" ]; then
+            echo "ERROR: MainActivity introuvable"
+            find android/app/src/main -type f | head -n 50
+            exit 1
+          fi
+
+          echo "MainActivity trouvé : $MAIN_FILE"
+          cat "$MAIN_FILE"
+
+          PKG=$(grep -m1 -E "^package " "$MAIN_FILE" | sed 's/package //;s/;//;s/[[:space:]]//g')
+          echo "Package détecté : $PKG"
+
+          if [ -z "$PKG" ]; then
+            echo "ERROR: package introuvable dans MainActivity"
+            exit 1
+          fi
+
+          # Supprimer l'ancienne version Java si elle existe
+          if [ -n "$MAIN_JAVA" ]; then
+            rm -f "$MAIN_JAVA"
+          fi
+
+          MAIN_DIR=$(dirname "$MAIN_FILE")
+          cat > "$MAIN_DIR/MainActivity.kt" << EOF
+          package $PKG
+
+          import io.flutter.embedding.android.FlutterActivity
+
+          class MainActivity : FlutterActivity()
+          EOF
+
+          echo "--- Nouveau MainActivity.kt ---"
+          cat "$MAIN_DIR/MainActivity.kt"
+
+          # 3. S'assurer que le Manifest déclare flutterEmbedding = 2
+          python3 << 'PY'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          t = p.read_text()
+          if "flutterEmbedding" not in t:
+              meta = '''        <meta-data
+                      android:name="flutterEmbedding"
+                      android:value="2" />\n'''
+              t = t.replace("</application>", meta + "    </application>", 1)
+              p.write_text(t)
+              print("flutterEmbedding=2 ajouté au Manifest")
+          else:
+              print("flutterEmbedding déjà présent")
+          PY
+
+          # 4. Vérifier qu'il ne reste aucune trace v1
+          echo "=== Recherche v1 restante ==="
+          if grep -rn "io.flutter.app" android/app/src/main/; then
+            echo "ERROR: il reste du code v1 ci-dessus"
+            exit 1
+          else
+            echo "OK, plus de v1"
+          fi
 
       - name: Configure Signing (si secrets présents)
         env:
@@ -53,44 +123,55 @@ jobs:
 
       - name: Configure build.gradle.kts (proprement)
         run: |
-          # On ne regénère plus le dossier android
-          # On s'assure juste des paramètres critiques
-
           if [ -f "android/app/build.gradle.kts" ]; then
-            # Force les SDK
             sed -i 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
             sed -i 's/targetSdk = .*/targetSdk = 34/' android/app/build.gradle.kts || true
             sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts || true
 
-            # Packaging JNI (très important pour flutter_v2ray)
             if ! grep -q "useLegacyPackaging" android/app/build.gradle.kts; then
-              sed -i '/android {/a\    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }' android/app/build.gradle.kts
+              python3 << 'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          block = """android {
+              packaging {
+                  jniLibs {
+                      useLegacyPackaging = true
+                  }
+              }
+          """
+          t = t.replace("android {", block, 1)
+          p.write_text(t)
+          print("useLegacyPackaging ajouté")
+          PY
             fi
+            cat android/app/build.gradle.kts
           fi
 
       - name: Force App Name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="XB TUNNEL"/g' android/app/src/main/AndroidManifest.xml
+          grep "android:label" android/app/src/main/AndroidManifest.xml
 
       - name: Generate icons
         run: dart run flutter_launcher_icons
 
       - name: Build APK (sans obfuscate d'abord)
         run: |
-          # On retire temporairement --obfuscate pour plus de stabilité
-          flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }}
-          
-          # Copie universal
+          set -e
+          BUILD_NUMBER=$(( $(date +%s) / 60 ))
+          echo "Build number : $BUILD_NUMBER"
+
+          flutter build apk --release --target-platform android-arm,android-arm64 --build-number="$BUILD_NUMBER"
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-universal-release.apk
 
-          # Split ABI
-          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }}
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number="$BUILD_NUMBER"
 
       - name: Verify APKs
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS="$(ls -d $SDK_ROOT/build-tools/* | sort -V | tail -n 1)"
-          
+
           for apk in build/app/outputs/flutter-apk/app-universal-release.apk \
                      build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
                      build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk; do
