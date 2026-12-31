@@ -24,27 +24,32 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.35.4'
           channel: 'stable'
           cache: true
 
       - name: Clean & regenerate Android folder (propre)
         run: |
-          # Sauvegarde le Manifest custom
           if [ -f "android/app/src/main/AndroidManifest.xml" ]; then
             cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
           fi
+          if [ -f "android/app/google-services.json" ]; then
+            cp android/app/google-services.json /tmp/google-services.json.bak
+          fi
 
-          # Suppression complète + régénération propre
           rm -rf android
           flutter create . --org com.kco4p --project-name kco4p_vpn --platforms=android
 
-          # Restauration du Manifest
           if [ -f "/tmp/AndroidManifest.xml.bak" ]; then
             cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
           fi
+          if [ -f "/tmp/google-services.json.bak" ]; then
+            cp /tmp/google-services.json.bak android/app/google-services.json
+            echo "google-services.json restauré"
+          else
+            echo "::warning::google-services.json introuvable"
+          fi
 
-          # Recréation des fichiers ressources nécessaires
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/res/drawable
 
@@ -79,9 +84,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             echo "→ Signature Release activée"
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/release-keystore.jks
             cat > android/key.properties << EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -94,37 +99,52 @@ jobs:
 
       - name: Configure build.gradle.kts
         run: |
-          if [ -f "android/app/build.gradle.kts" ]; then
-            # SDK versions
-            sed -i 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
-            sed -i 's/targetSdk = .*/targetSdk = 34/' android/app/build.gradle.kts || true
-            sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts || true
+          python3 << 'PY'
+          import pathlib, re
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
 
-            # Packaging JNI (important pour flutter_v2ray)
-            if ! grep -q "useLegacyPackaging" android/app/build.gradle.kts; then
-              sed -i '/android {/a\    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }' android/app/build.gradle.kts
-            fi
-          fi
+          t = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.kco4p.xbtunnel"', t, count=1)
+          t = re.sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36', t, count=1)
+          t = re.sub(r'targetSdk\s*=\s*[^\n]+', 'targetSdk = 34', t, count=1)
+          t = re.sub(r'minSdk\s*=\s*[^\n]+', 'minSdk = 24', t, count=1)
+
+          if "useLegacyPackaging" not in t:
+              t = t.replace("android {", "android {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }", 1)
+
+          if pathlib.Path("android/key.properties").exists() and "keystoreProperties" not in t:
+              t = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + t
+              loader = 'val keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n}\n\n'
+              t = t.replace("android {", loader + "android {", 1)
+              signing = '    signingConfigs {\n        create("release") {\n            keyAlias = keystoreProperties.getProperty("keyAlias")\n            keyPassword = keystoreProperties.getProperty("keyPassword")\n            storeFile = file(keystoreProperties.getProperty("storeFile"))\n            storePassword = keystoreProperties.getProperty("storePassword")\n        }\n    }\n'
+              t = t.replace("    buildTypes {", signing + "    buildTypes {", 1)
+              t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")', 1)
+
+          p.write_text(t)
+          print(t)
+          PY
 
       - name: Force App Name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="XB TUNNEL"/g' android/app/src/main/AndroidManifest.xml
+          grep "android:label" android/app/src/main/AndroidManifest.xml
 
       - name: Generate icons
         run: dart run flutter_launcher_icons
 
       - name: Build APK (sans obfuscate)
         run: |
-          flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }}
+          set -e
+          BUILD_NUMBER=$(( $(date +%s) / 60 ))
+          echo "Build number : $BUILD_NUMBER"
+          flutter build apk --release --target-platform android-arm,android-arm64 --build-number="$BUILD_NUMBER"
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-universal-release.apk
-
-          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }}
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number="$BUILD_NUMBER"
 
       - name: Verify APKs
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS="$(ls -d $SDK_ROOT/build-tools/* | sort -V | tail -n 1)"
-          
           for apk in build/app/outputs/flutter-apk/app-universal-release.apk \
                      build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
                      build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk; do
