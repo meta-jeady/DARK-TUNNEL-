@@ -112,6 +112,13 @@ jobs:
           if "useLegacyPackaging" not in t:
               t = t.replace("android {", "android {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }", 1)
 
+          if "isCoreLibraryDesugaringEnabled" not in t:
+              t = t.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                  1,
+              )
+
           if pathlib.Path("android/key.properties").exists() and "keystoreProperties" not in t:
               t = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + t
               loader = 'val keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n}\n\n'
@@ -119,6 +126,9 @@ jobs:
               signing = '    signingConfigs {\n        create("release") {\n            keyAlias = keystoreProperties.getProperty("keyAlias")\n            keyPassword = keystoreProperties.getProperty("keyPassword")\n            storeFile = file(keystoreProperties.getProperty("storeFile"))\n            storePassword = keystoreProperties.getProperty("storePassword")\n        }\n    }\n'
               t = t.replace("    buildTypes {", signing + "    buildTypes {", 1)
               t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")', 1)
+
+          if "desugar_jdk_libs" not in t:
+              t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
 
           p.write_text(t)
           print(t)
