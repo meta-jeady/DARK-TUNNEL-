@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="orange_vpn_accent">#2563EB</color>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="orange_vpn_accent">#00C2FF</color>
+    <color name="vpn_bg_teal">#07384A</color>
+    <color name="vpn_bg_navy">#070C20</color>
+    <color name="ic_launcher_background">#070C20</color>
 </resources>

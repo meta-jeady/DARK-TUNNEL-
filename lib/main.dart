@@ -283,13 +283,13 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
     final blueTheme = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF0B1120),
+      scaffoldBackgroundColor: const Color(0xFF070C20),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF2563EB),
+        seedColor: const Color(0xFF00C2FF),
         brightness: Brightness.dark,
-        primary: const Color(0xFF3B82F6),
+        primary: const Color(0xFF00C2FF),
         secondary: const Color(0xFF10B981),
-        surface: const Color(0xFF111A2E),
+        surface: const Color(0xFF121D38),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -298,25 +298,25 @@ class _OrangeVpnAppState extends State<OrangeVpnApp> {
         foregroundColor: Colors.white,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF111A2E),
+        backgroundColor: const Color(0xFF111C38),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: Color(0xFF1E2D4A)),
+          side: const BorderSide(color: Color(0xFF2B3E60)),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFF1E2D4A),
+        color: Color(0xFF223557),
         thickness: 0.7,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF18233C),
+        backgroundColor: const Color(0xFF101C38),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFF2563EB)),
+          side: const BorderSide(color: Color(0xFF00C2FF)),
         ),
-        contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+        contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
       ),
     );
 
@@ -473,8 +473,11 @@ class _HomeScreenState extends State<HomeScreen>
   late AnimationController _rotateController;
   late AnimationController _electricController;
   late Animation<double> _pulseAnimation;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  final List<Map<String, String>> _alerts = [];
+  int _unreadAlerts = 0;
 
   String statut = "DÉCONNECTÉ";
   bool estConnecte = false;
@@ -483,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool isLocked = false;
 
   DateTime? connectedAt;
-  String connectionTime = "00:00";
+  String connectionTime = "00:00:00";
 
   String? lockedHost;
   String? lockedConfig;
@@ -591,26 +594,27 @@ class _HomeScreenState extends State<HomeScreen>
   bool get isBlue => widget.themeMode == 1;
   bool get isLight => !isBlue;
 
-  // Palette Professionnelle Play Store VPN (Midnight Slate & Cobalt Pro)
-  Color get bg => isBlue ? const Color(0xFF0B1120) : const Color(0xFFF4F7FB);
-  Color get card => isBlue ? const Color(0xFF111A2E) : Colors.white;
-  Color get surface => isBlue ? const Color(0xFF18233C) : const Color(0xFFEEF2F7);
+  // Palette fidèle au modèle (Deep Teal-Ocean vers Midnight Navy & Cyan Électrique)
+  Color get bg => isBlue ? const Color(0xFF070C20) : const Color(0xFFF4F7FB);
+  Color get card => isBlue ? const Color(0xFF111C38) : Colors.white;
+  Color get surface => isBlue ? const Color(0xFF182546) : const Color(0xFFEEF2F7);
   Color get text => isBlue ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
-  Color get text2 => isBlue ? const Color(0xFF94A3B8) : const Color(0xFF475569);
-  Color get text3 => isBlue ? const Color(0xFF64748B) : const Color(0xFF64748B);
+  Color get text2 => isBlue ? const Color(0xFF9BB0C9) : const Color(0xFF475569);
+  Color get text3 => isBlue ? const Color(0xFF7D9AB8) : const Color(0xFF64748B);
   Color get border =>
-      isBlue ? const Color(0xFF1E2D4A) : const Color(0xFFE2E8F0);
-  Color get orangeAccent => const Color(0xFF2563EB);
-  Color get orangeGradientEnd => const Color(0xFF1D4ED8);
+      isBlue ? const Color(0xFF2B3E60) : const Color(0xFFE2E8F0);
+  Color get orangeAccent => const Color(0xFF00C2FF);
+  Color get orangeGradientEnd => const Color(0xFF00A4F4);
   Color get green => const Color(0xFF10B981);
   Color get greenVolt => const Color(0xFF34D399);
   Color get greenDark => const Color(0xFF059669);
   Color get red => const Color(0xFFEF4444);
 
   Color get statusColor {
+    if (_isPanelSuspended) return red;
     if (estConnecte) return green;
     if (enCours) return orangeAccent;
-    return const Color(0xFF94A3B8);
+    return const Color(0xFF8AA0B8);
   }
 
   @override
@@ -639,7 +643,7 @@ class _HomeScreenState extends State<HomeScreen>
         final d = DateTime.now().difference(connectedAt!);
         setState(() {
           connectionTime =
-              "${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}";
+              "${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}";
         });
         _updateLiveSpeedNotification();
       }
@@ -792,7 +796,7 @@ class _HomeScreenState extends State<HomeScreen>
             _hasBaselineTrafficSample = false;
             _lastSpeedSampleAt = null;
             connectedAt = null;
-            connectionTime = "00:00";
+            connectionTime = "00:00:00";
             _pulseController.stop();
             _cancelLiveSpeedNotification();
             _pushConsumedBytesToPanel(force: true);
@@ -1323,6 +1327,17 @@ class _HomeScreenState extends State<HomeScreen>
       );
 
       if (mounted) {
+        final now = TimeOfDay.now();
+        final timeStr =
+            "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
+        setState(() {
+          _alerts.insert(0, {
+            'title': title,
+            'message': message,
+            'time': timeStr,
+          });
+          if (_currentPage != 3) _unreadAlerts++;
+        });
         addLog("📡 Broadcast reçu : $id");
         showSnack("$title\n$message", orangeAccent);
       }
@@ -1636,6 +1651,18 @@ class _HomeScreenState extends State<HomeScreen>
               "Bonjour $displayProfileName, votre forfait ($quotaText) est actif.",
         );
         if (mounted) {
+          final now = TimeOfDay.now();
+          final timeStr =
+              "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
+          setState(() {
+            _alerts.insert(0, {
+              'title': 'compte activer avec succès',
+              'message':
+                  'Bonjour $displayProfileName, votre forfait ($quotaText) est actif.',
+              'time': timeStr,
+            });
+            if (_currentPage != 3) _unreadAlerts++;
+          });
           addLog("☁️ compte activer avec succès ($displayProfileName • $quotaText)");
           showSnack("compte activer avec succès", greenDark);
         }
@@ -3596,7 +3623,7 @@ class _HomeScreenState extends State<HomeScreen>
         _hasBaselineTrafficSample = false;
         _lastSpeedSampleAt = null;
         connectedAt = null;
-        connectionTime = "00:00";
+        connectionTime = "00:00:00";
         _pulseController.stop();
         _rotateController.stop();
         _electricController.stop();
@@ -4384,7 +4411,7 @@ class _HomeScreenState extends State<HomeScreen>
       _lastSpeedSampleAt = null;
       uploadPoints.clear();
       downloadPoints.clear();
-      connectionTime = "00:00";
+      connectionTime = "00:00:00";
       connectedAt = null;
       logs.clear();
       blockedApps = [];
@@ -4440,71 +4467,163 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  // ========== BUILD DE L'INTERFACE PRINCIPALE ==========
+  // ========== BUILD DE L'INTERFACE PRINCIPALE (MODÈLE EXACT) ==========
+
+  BoxDecoration _modelBackgroundDecoration() {
+    if (_isPanelSuspended) {
+      return const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF4F1B2B),
+            Color(0xFF2C1224),
+            Color(0xFF100E22),
+            Color(0xFF070B1C),
+          ],
+          stops: [0.0, 0.34, 0.72, 1.0],
+        ),
+      );
+    }
+    if (estConnecte) {
+      return const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF095C52),
+            Color(0xFF063C3B),
+            Color(0xFF071A29),
+            Color(0xFF060E1B),
+          ],
+          stops: [0.0, 0.34, 0.72, 1.0],
+        ),
+      );
+    }
+    return const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF0B586B),
+          Color(0xFF07384A),
+          Color(0xFF07192D),
+          Color(0xFF070C20),
+        ],
+        stops: [0.0, 0.34, 0.72, 1.0],
+      ),
+    );
+  }
+
+  void _goToPage(int index) {
+    setState(() {
+      _currentPage = index;
+      if (index == 3) _unreadAlerts = 0;
+    });
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bg,
+      key: _scaffoldKey,
+      backgroundColor: const Color(0xFF070C20),
+      extendBody: true,
+      drawer: _buildModelDrawer(),
       bottomNavigationBar: _buildModernBottomBar(),
-      body: SafeArea(
-        bottom: false,
-        child: PageView(
-          controller: _pageController,
-          onPageChanged: (index) => setState(() => _currentPage = index),
-          children: [
-            // PAGE 0 : Interface principale Orange VPN (Pro Electric Edition)
-            SingleChildScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+      body: Container(
+        decoration: _modelBackgroundDecoration(),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildModelTopBar(),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentPage = index;
+                      if (index == 3) _unreadAlerts = 0;
+                    });
+                  },
                   children: [
-                    _buildHeader(),
-                    const SizedBox(height: 14),
-                    if (hasUserName) ...[
-                      _buildGreetingStrip(),
-                      const SizedBox(height: 14),
-                    ],
+                    // PAGE 0 : HOME (fidèle au modèle de référence)
+                    _buildModelHomePage(),
 
-                    // Flagship Vortex VPN Hero Card (Circular Vortex Button + Speed Strip)
-                    _buildPowerButtonSection(),
+                    // PAGE 1 : HISTORY (Courbe de débit en temps réel + Journaux)
+                    _buildModelHistoryPage(),
 
-                    const SizedBox(height: 14),
+                    // PAGE 2 : PROFILE (ID appareil, Quota, Actions rapides)
+                    _buildModelProfilePage(),
 
-                    // Circular Quota & Consumption Card
-                    _buildQuotaAndTrafficSection(),
-
-                    if (!hasConfig) ...[
-                      const SizedBox(height: 14),
-                      _buildAutoConfigSection(),
-                    ],
-
-                    const SizedBox(height: 14),
-
-                    // Real-Time Live Traffic Chart Card
-                    _buildLiveChartCard(),
-
-                    const SizedBox(height: 20),
-                    _buildFooter(),
+                    // PAGE 3 : ALERTS (Message d'activation + Broadcasts)
+                    _buildModelAlertsPage(),
                   ],
                 ),
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-            // PAGE 1 : Logs (accessible via onglet ou glissement vers la gauche)
-            LogsScreen(
-              logs: logs,
-              onClear: () => setState(() => logs.clear()),
-              isLight: isLight,
-              embedded: true,
-              onBack: () => _pageController.animateToPage(
-                0,
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
+  /// Barre supérieure minimaliste fidèle au modèle (Menu | ORANGE VPN | Voyant)
+  Widget _buildModelTopBar() {
+    final Color dotColor = _isPanelSuspended
+        ? const Color(0xFFF87171)
+        : (estConnecte
+            ? const Color(0xFF34D399)
+            : (enCours ? const Color(0xFF00C2FF) : const Color(0xFF8AA0B8)));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 26),
+              tooltip: 'Menu',
+            ),
+            GestureDetector(
+              onTap: () => _goToPage(0),
+              child: const Text(
+                'ORANGE VPN',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 4.5,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () => _goToPage(3),
+              tooltip: estConnecte ? 'Protégé' : 'Non protégé',
+              icon: Container(
+                width: 13,
+                height: 13,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dotColor,
+                  boxShadow: (estConnecte || enCours || _isPanelSuspended)
+                      ? [
+                          BoxShadow(
+                            color: dotColor.withOpacity(0.75),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
+                ),
               ),
             ),
           ],
@@ -4513,93 +4632,1094 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// Barre de navigation inférieure moderne (style Play Store Pro)
-  Widget _buildModernBottomBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: isBlue ? const Color(0xFF0A1B3A) : Colors.white,
-        border: Border(
-          top: BorderSide(color: border, width: 0.8),
+  /// Menu latéral coulissant donnant accès à toutes les fonctions existantes
+  Widget _buildModelDrawer() {
+    return Drawer(
+      backgroundColor: const Color(0xFF0C1730),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'ORANGE VPN',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3.0,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'XB TUNNEL • @kcorp-tech',
+                style: TextStyle(color: Color(0xFF7DA0BE), fontSize: 11.5),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF101F3D),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFF22385E)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'STATUT DU COMPTE',
+                      style: TextStyle(
+                        color: Color(0xFF7DA0BE),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isPanelSuspended
+                          ? 'Accès suspendu'
+                          : (hasConfig
+                              ? 'compte activer avec succès'
+                              : "En attente d'activation"),
+                      style: TextStyle(
+                        color: _isPanelSuspended
+                            ? red
+                            : (hasConfig ? greenVolt : const Color(0xFF38D6FF)),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'ID : ${installationId.isEmpty ? "---" : installationId}',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              _drawerItem(Icons.home_rounded, 'Accueil VPN', () {
+                Navigator.pop(context);
+                _goToPage(0);
+              }),
+              _drawerItem(Icons.access_time_rounded, 'Historique & Débit', () {
+                Navigator.pop(context);
+                _goToPage(1);
+              }),
+              _drawerItem(Icons.person_outline_rounded, 'Mon Profil & Forfait', () {
+                Navigator.pop(context);
+                _goToPage(2);
+              }),
+              _drawerItem(Icons.notifications_none_rounded, 'Alertes & Messages', () {
+                Navigator.pop(context);
+                _goToPage(3);
+              }),
+              _drawerItem(Icons.wifi_tethering_rounded, 'Partager Hotspot VPN', () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => HotspotSharePage(
+                      isVpnConnected: estConnecte,
+                      isLight: isLight,
+                      onLog: addLog,
+                    ),
+                  ),
+                );
+              }),
+              _drawerItem(Icons.sync_rounded, 'Synchroniser Panel VPS', () {
+                Navigator.pop(context);
+                _syncFromVpsPanel(manual: true);
+              }),
+              _drawerItem(Icons.tune_rounded, 'Paramètres', () async {
+                Navigator.pop(context);
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SettingsPage(
+                      v2ray: v2ray,
+                      themeMode: widget.themeMode,
+                      onThemeChanged: widget.onThemeChanged,
+                      installationId: installationId,
+                      onCopyId: _copyInstallationId,
+                    ),
+                  ),
+                );
+                loadSettingsData();
+              }),
+              _drawerItem(Icons.info_outline_rounded, 'À propos & Aide', () {
+                Navigator.pop(context);
+                _showWelcomeDialog();
+              }),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _openWhatsAppGroup();
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  label: const Text('Support WhatsApp'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981).withOpacity(0.18),
+                    foregroundColor: const Color(0xFF6EE7B7),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: const Color(0xFF34D399).withOpacity(0.4)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isBlue ? 0.25 : 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
+      ),
+    );
+  }
+
+  Widget _drawerItem(IconData icon, String label, VoidCallback onTap) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Icon(icon, color: const Color(0xFF00C2FF), size: 20),
+      title: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  /// PAGE 0 : Écran d'accueil fidèle à la capture de référence
+  Widget _buildModelHomePage() {
+    final String heading = _isPanelSuspended
+        ? 'Accès suspendu'
+        : (hasConfig ? 'compte activer avec succès' : 'Activez votre accès');
+
+    final String cta = _isPanelSuspended
+        ? 'Accès suspendu'
+        : (estConnecte
+            ? 'Tap to disconnect'
+            : (enCours ? 'Connecting...' : 'Tap to connect'));
+
+    final String statusLabel = _isPanelSuspended
+        ? 'Suspended'
+        : (estConnecte
+            ? 'Protected'
+            : (enCours ? 'Connecting' : 'Unprotected'));
+
+    final Color statusDot = _isPanelSuspended
+        ? const Color(0xFFF87171)
+        : (estConnecte
+            ? const Color(0xFF34D399)
+            : (enCours ? const Color(0xFF00C2FF) : const Color(0xFF8DA4BD)));
+
+    final Color powerColor = _isPanelSuspended
+        ? const Color(0xFFF87171)
+        : (estConnecte ? const Color(0xFF34D399) : const Color(0xFF00BFFF));
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // WELCOME + Titre principal
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'WELCOME',
+                        style: TextStyle(
+                          color: Color(0xFF9AC0D1),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 2.8,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        heading,
+                        style: TextStyle(
+                          color: _isPanelSuspended
+                              ? const Color(0xFFFCA5A5)
+                              : Colors.white,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Pastille centrale bordure cyan ("ORANGE")
+                      Center(
+                        child: GestureDetector(
+                          onTap: hasConfig ? () => _goToPage(2) : _copyInstallationId,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F1B38).withOpacity(0.92),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0xFF00B8F5).withOpacity(0.85),
+                                width: 1.2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF00B8F5).withOpacity(0.24),
+                                  blurRadius: 18,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _isPanelSuspended
+                                        ? const Color(0xFFF87171)
+                                        : (estConnecte
+                                            ? const Color(0xFF34D399)
+                                            : Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                const Text(
+                                  'ORANGE',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Bouton central à 4 anneaux concentriques cyan + "Tap to connect"
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: 262,
+                          height: 262,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: AnimatedBuilder(
+                                  animation: _electricController,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      painter: _ElectricVpnPainter(
+                                        progress: _electricController.value,
+                                        isConnected: estConnecte,
+                                        isConnecting: enCours,
+                                        isSuspended: _isPanelSuspended,
+                                        isBlue: true,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: toggle,
+                                behavior: HitTestBehavior.opaque,
+                                child: ScaleTransition(
+                                  scale: estConnecte
+                                      ? _pulseAnimation
+                                      : const AlwaysStoppedAnimation(1.0),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    alignment: Alignment.center,
+                                    children: [
+                                      AnimatedContainer(
+                                        duration: const Duration(milliseconds: 280),
+                                        width: 130,
+                                        height: 130,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: _isPanelSuspended
+                                              ? const Color(0xFF2A1220)
+                                              : (estConnecte
+                                                  ? const Color(0xFF0B232B)
+                                                  : const Color(0xFF101836)),
+                                          border: Border.all(
+                                            color: _isPanelSuspended
+                                                ? const Color(0xFFEF4444).withOpacity(0.55)
+                                                : (estConnecte
+                                                    ? const Color(0xFF10B981).withOpacity(0.55)
+                                                    : const Color(0xFF1B2B4E)),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: _isPanelSuspended
+                                                  ? const Color(0xFFEF4444).withOpacity(0.28)
+                                                  : (estConnecte
+                                                      ? const Color(0xFF10B981).withOpacity(0.32)
+                                                      : Colors.black.withOpacity(0.45)),
+                                              blurRadius: 30,
+                                              offset: const Offset(0, 12),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            _isPanelSuspended
+                                                ? Icons.shield_outlined
+                                                : (estConnecte
+                                                    ? Icons.verified_user_rounded
+                                                    : Icons.power_settings_new_rounded),
+                                            size: 54,
+                                            color: powerColor,
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        bottom: -10,
+                                        child: Text(
+                                          _isPanelSuspended
+                                              ? 'Suspendu'
+                                              : (estConnecte
+                                                  ? 'Connected'
+                                                  : (enCours ? 'Connecting' : 'Connect')),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w800,
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.black87,
+                                                blurRadius: 10,
+                                                offset: Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Text(
+                          cta,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (estConnecte) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '↓ ${_formatSpeedValue(currentDownSpeed)}  •  ↑ ${_formatSpeedValue(currentUpSpeed)}',
+                            style: const TextStyle(
+                              color: Color(0xFF92D9F5),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  // Carte Connection time + pastille Unprotected
+                  Column(
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF121D38).withOpacity(0.90),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: const Color(0xFF2C3F63),
+                            width: 1.1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.30),
+                              blurRadius: 22,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.access_time_rounded,
+                                  color: Color(0xFF9BB0C9),
+                                  size: 22,
+                                ),
+                                SizedBox(width: 11),
+                                Text(
+                                  'Connection time',
+                                  style: TextStyle(
+                                    color: Color(0xFF9BB0C9),
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              connectionTime,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'monospace',
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _isPanelSuspended
+                              ? const Color(0xFF2A1525)
+                              : (estConnecte
+                                  ? const Color(0xFF0F2A2A)
+                                  : const Color(0xFF14223E)),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _isPanelSuspended
+                                ? const Color(0xFFEF4444).withOpacity(0.45)
+                                : (estConnecte
+                                    ? const Color(0xFF34D399).withOpacity(0.5)
+                                    : const Color(0xFF33476B)),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: statusDot,
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Text(
+                              statusLabel,
+                              style: TextStyle(
+                                color: _isPanelSuspended
+                                    ? const Color(0xFFFCA5A5)
+                                    : (estConnecte
+                                        ? const Color(0xFF6EE7B7)
+                                        : const Color(0xFF9BB0C9)),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// PAGE 1 : Historique, Débit temps réel et Journaux
+  Widget _buildModelHistoryPage() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 118),
+      child: Column(
+        children: [
+          _buildLiveChartCard(),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF111C38).withOpacity(0.92),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF2B3E60)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Journaux de session',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LogsScreen(
+                              logs: logs,
+                              onClear: () => setState(() => logs.clear()),
+                              isLight: false,
+                              embedded: false,
+                              onBack: () => Navigator.pop(context),
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        'Tout voir',
+                        style: TextStyle(
+                          color: Color(0xFF00C2FF),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (logs.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(
+                        'Aucun événement enregistré.',
+                        style: TextStyle(color: Color(0xFF8CA4C0), fontSize: 12.5),
+                      ),
+                    ),
+                  )
+                else
+                  ...logs.take(12).map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Text(
+                            entry,
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 11.5,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                      ),
+              ],
+            ),
           ),
         ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    );
+  }
+
+  /// PAGE 2 : Profil, ID appareil, Quota et raccourcis
+  Widget _buildModelProfilePage() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 118),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF111C38).withOpacity(0.92),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF2B3E60)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00C2FF).withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFF00C2FF).withOpacity(0.45),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.person_rounded,
+                        color: Color(0xFF00C2FF),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            hasUserName ? userName : 'Client Orange VPN',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isPanelSuspended
+                                ? 'Accès suspendu'
+                                : (hasConfig
+                                    ? 'compte activer avec succès'
+                                    : "En attente d'activation"),
+                            style: TextStyle(
+                              color: _isPanelSuspended
+                                  ? red
+                                  : (hasConfig
+                                      ? greenVolt
+                                      : const Color(0xFF89C8E4)),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B142A),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF223456)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'VOTRE ID APPAREIL',
+                        style: TextStyle(
+                          color: Color(0xFF7D9AB8),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        installationId.isEmpty ? '---' : installationId,
+                        style: const TextStyle(
+                          color: Color(0xFF00C2FF),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'monospace',
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _copyInstallationId,
+                          icon: const Icon(Icons.copy_rounded, size: 16),
+                          label: const Text('Copier mon ID'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00A4F4),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildQuotaAndTrafficSection(),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _quickActionTile(
+                  Icons.wifi_tethering_rounded,
+                  'Hotspot VPN',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => HotspotSharePage(
+                          isVpnConnected: estConnecte,
+                          isLight: isLight,
+                          onLog: addLog,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _quickActionTile(
+                  Icons.tune_rounded,
+                  'Paramètres',
+                  () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SettingsPage(
+                          v2ray: v2ray,
+                          themeMode: widget.themeMode,
+                          onThemeChanged: widget.onThemeChanged,
+                          installationId: installationId,
+                          onCopyId: _copyInstallationId,
+                        ),
+                      ),
+                    );
+                    loadSettingsData();
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _quickActionTile(
+                  Icons.sync_rounded,
+                  'Synchro VPS',
+                  () => _syncFromVpsPanel(manual: true),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _quickActionTile(
+                  Icons.info_outline_rounded,
+                  'À propos',
+                  () => _showWelcomeDialog(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickActionTile(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111C38).withOpacity(0.92),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF2B3E60)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: const Color(0xFF00C2FF).withOpacity(0.15),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: const Color(0xFF00C2FF), size: 19),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// PAGE 3 : Alertes & Notifications
+  Widget _buildModelAlertsPage() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 118),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111C38).withOpacity(0.92),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFF2B3E60)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Alerts & Notifications',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (_alerts.isNotEmpty)
+                  TextButton(
+                    onPressed: () => setState(() => _alerts.clear()),
+                    child: const Text(
+                      'Effacer',
+                      style: TextStyle(
+                        color: Color(0xFFF87171),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (hasConfig && !_isPanelSuspended)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFF34D399).withOpacity(0.45),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF34D399),
+                      size: 22,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'compte activer avec succès',
+                            style: TextStyle(
+                              color: Color(0xFF6EE7B7),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Votre accès est synchronisé en temps réel.',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (_alerts.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: Text(
+                    'Aucune alerte pour le moment.',
+                    style: TextStyle(color: Color(0xFF8CA4C0), fontSize: 12.5),
+                  ),
+                ),
+              )
+            else
+              ..._alerts.map(
+                (item) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B142A),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF223456)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item['title'] ?? '',
+                              style: const TextStyle(
+                                color: Color(0xFF38D6FF),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            item['time'] ?? '',
+                            style: const TextStyle(
+                              color: Color(0xFF7D9AB8),
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item['message'] ?? '',
+                        style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Barre de navigation inférieure flottante à 4 tuiles (exactement comme le modèle)
+  Widget _buildModernBottomBar() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B203B).withOpacity(0.96),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: const Color(0xFF2E3B62).withOpacity(0.85),
+              width: 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.55),
+                blurRadius: 28,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
           child: Row(
             children: [
               _bottomNavItem(
-                icon: Icons.bolt_rounded,
-                label: "Tunnel",
+                icon: Icons.home_rounded,
+                label: "Home",
                 isActive: _currentPage == 0,
-                activeColor: estConnecte ? green : orangeAccent,
-                onTap: () => _pageController.animateToPage(
-                  0,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                ),
+                showBadge: false,
+                onTap: () => _goToPage(0),
               ),
               _bottomNavItem(
-                icon: Icons.terminal_rounded,
-                label: "Journaux",
+                icon: Icons.access_time_rounded,
+                label: "History",
                 isActive: _currentPage == 1,
-                activeColor: orangeAccent,
-                onTap: () => _pageController.animateToPage(
-                  1,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                ),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: HotspotProxyService.instance.isRunningNotifier,
-                builder: (context, isHotspotActive, _) {
-                  return _bottomNavItem(
-                    icon: Icons.wifi_tethering_rounded,
-                    label: isHotspotActive ? "Hotspot ON" : "Hotspot",
-                    isActive: isHotspotActive,
-                    activeColor: green,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => HotspotSharePage(
-                            isVpnConnected: estConnecte,
-                            isLight: isLight,
-                            onLog: addLog,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+                showBadge: false,
+                onTap: () => _goToPage(1),
               ),
               _bottomNavItem(
-                icon: Icons.tune_rounded,
-                label: "Réglages",
-                isActive: false,
-                activeColor: orangeAccent,
-                onTap: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SettingsPage(
-                        v2ray: v2ray,
-                        themeMode: widget.themeMode,
-                        onThemeChanged: widget.onThemeChanged,
-                        installationId: installationId,
-                        onCopyId: _copyInstallationId,
-                      ),
-                    ),
-                  );
-                  loadSettingsData();
-                },
+                icon: Icons.person_outline_rounded,
+                label: "Profile",
+                isActive: _currentPage == 2,
+                showBadge: false,
+                onTap: () => _goToPage(2),
+              ),
+              _bottomNavItem(
+                icon: Icons.notifications_none_rounded,
+                label: "Alerts",
+                isActive: _currentPage == 3,
+                showBadge: _unreadAlerts > 0,
+                onTap: () => _goToPage(3),
               ),
             ],
           ),
@@ -4612,41 +5732,96 @@ class _HomeScreenState extends State<HomeScreen>
     required IconData icon,
     required String label,
     required bool isActive,
-    required Color activeColor,
+    required bool showBadge,
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isActive ? activeColor.withOpacity(0.12) : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 21,
-                color: isActive ? activeColor : text3,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: isActive
+                        ? const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFF00CCFF),
+                              Color(0xFF00A4F4),
+                            ],
+                          )
+                        : null,
+                    color: isActive ? null : const Color(0xFF2E344F),
+                    boxShadow: isActive
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF00C2FF).withOpacity(0.42),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 25,
+                    color: isActive ? Colors.white : const Color(0xFF9DA7C2),
+                  ),
+                ),
+                if (showBadge)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF4D4F),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF2E344F),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                color: isActive ? Colors.white : const Color(0xFF8E9BB7),
               ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                  color: isActive ? activeColor : text2,
+            ),
+            const SizedBox(height: 3),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: isActive ? 1.0 : 0.0,
+              child: Container(
+                width: 20,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00C2FF),
+                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -8140,7 +9315,7 @@ class _ConnectingArcPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-// ========== PEINTRE ANNEAUX ORBITAUX VORTEX (BOUTON VPN CIRCULAIRE) ==========
+// ========== PEINTRE 4 ANNEAUX CONCENTRIQUES CYAN (MODÈLE EXACT) ==========
 class _ElectricVpnPainter extends CustomPainter {
   final double progress;
   final bool isConnected;
@@ -8161,101 +9336,104 @@ class _ElectricVpnPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final center = Offset(w / 2, h / 2);
-    final outerR = min(w, h) * 0.46;
-    final midR = outerR * 0.84;
+    final maxR = min(w, h) * 0.48;
 
-    final primary = isSuspended
+    final Color accent = isSuspended
         ? const Color(0xFFEF4444)
-        : (isConnected
-            ? const Color(0xFF10B981)
-            : (isConnecting
-                ? const Color(0xFF0EA5E9)
-                : const Color(0xFF0284C7)));
+        : (isConnected ? const Color(0xFF10B981) : const Color(0xFF00C2FF));
 
-    final secondary = isSuspended
-        ? const Color(0xFFFCA5A5)
-        : (isConnected
-            ? const Color(0xFF38BDF8)
-            : const Color(0xFF10B981));
+    final Color ringSoft = accent.withOpacity(0.24);
+    final Color ringMid = accent.withOpacity(0.36);
 
-    // 1. Halo radial Vortex
+    // Halo radial doux
     canvas.drawCircle(
       center,
-      outerR * 1.18,
+      maxR * 1.12,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            primary.withOpacity(isConnected ? 0.28 : (isConnecting ? 0.22 : 0.12)),
+            accent.withOpacity(isConnected ? 0.28 : 0.20),
             Colors.transparent,
           ],
-        ).createShader(Rect.fromCircle(center: center, radius: outerR * 1.18)),
+        ).createShader(Rect.fromCircle(center: center, radius: maxR * 1.12)),
     );
 
-    // 2. Onde expansive quand connecté
+    // Onde expansive quand connecté
     if (isConnected) {
       for (final offset in [0.0, 0.5]) {
         final phase = (progress + offset) % 1.0;
-        final waveR = midR + phase * (outerR * 0.28);
+        final waveR = maxR * 0.72 + phase * (maxR * 0.34);
         canvas.drawCircle(
           center,
           waveR,
           Paint()
-            ..color = primary.withOpacity((1.0 - phase) * 0.55)
+            ..color = accent.withOpacity((1.0 - phase) * 0.50)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.8,
+            ..strokeWidth = 1.6,
         );
       }
     }
 
-    // 3. Piste calibrée de précision
-    canvas.drawCircle(
-      center,
-      outerR,
-      Paint()
-        ..color = isBlue
-            ? const Color(0xFF94A3B8).withOpacity(0.20)
-            : const Color(0xFF0284C7).withOpacity(0.14)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
-    );
-
-    // 4. Graduations radiales
-    for (int i = 0; i < 24; i++) {
-      final angle = (i * 15 * pi) / 180;
-      final r1 = i % 3 == 0 ? outerR - 9 : outerR - 6;
-      final r2 = outerR - 2;
-      canvas.drawLine(
-        Offset(center.dx + r1 * cos(angle), center.dy + r1 * sin(angle)),
-        Offset(center.dx + r2 * cos(angle), center.dy + r2 * sin(angle)),
+    // 4 anneaux concentriques fins (exactement comme la capture de référence)
+    final radii = [maxR * 0.96, maxR * 0.82, maxR * 0.69, maxR * 0.58];
+    for (int i = 0; i < radii.length; i++) {
+      canvas.drawCircle(
+        center,
+        radii[i],
         Paint()
-          ..color = primary.withOpacity(i % 3 == 0 ? 0.55 : 0.25)
-          ..strokeWidth = i % 3 == 0 ? 1.8 : 1.0
-          ..strokeCap = StrokeCap.round,
+          ..color = i.isOdd ? ringMid : ringSoft
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = i < 2 ? 1.6 : 1.4,
       );
     }
 
-    // 5. Arcs orbitaux rotatifs Vortex (sens horaire)
-    final spin = (isConnected || isConnecting) ? progress * 2 * pi : 0.4;
-    final outerPaint = Paint()
-      ..color = primary
+    // Arc épais cyan lumineux rotatif sur le 2e anneau
+    final spin = (isConnected || isConnecting) ? progress * 2 * pi : -0.25;
+    final outerArcPaint = Paint()
+      ..color = accent
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (isConnected || isConnecting) ? 3.8 : 2.6
+      ..strokeWidth = 5.0
       ..strokeCap = StrokeCap.round;
 
-    final rectOuter = Rect.fromCircle(center: center, radius: outerR);
-    canvas.drawArc(rectOuter, spin, pi * 0.62, false, outerPaint);
-    canvas.drawArc(rectOuter, spin + pi, pi * 0.48, false, outerPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radii[1]),
+      spin,
+      pi * 0.60,
+      false,
+      outerArcPaint,
+    );
 
-    // 6. Anneau interne contre-rotatif
-    final innerPaint = Paint()
-      ..color = secondary.withOpacity(isConnected || isConnecting ? 0.85 : 0.35)
+    // Petit arc secondaire sur le 3e anneau (côté gauche)
+    final subArcPaint = Paint()
+      ..color = accent.withOpacity(0.75)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (isConnected || isConnecting) ? 2.6 : 1.8
+      ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
 
-    final rectMid = Rect.fromCircle(center: center, radius: midR);
-    canvas.drawArc(rectMid, -spin * 1.4, pi * 0.52, false, innerPaint);
-    canvas.drawArc(rectMid, -spin * 1.4 + pi, pi * 0.44, false, innerPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radii[2]),
+      spin + pi * 0.98,
+      pi * 0.16,
+      false,
+      subArcPaint,
+    );
+
+    // Arc interne contre-rotatif quand connecté / connexion
+    if (isConnected || isConnecting) {
+      final innerPaint = Paint()
+        ..color = (isConnected ? const Color(0xFF34D399) : const Color(0xFF38BDF8))
+            .withOpacity(0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radii[3]),
+        -spin * 1.3,
+        pi * 0.34,
+        false,
+        innerPaint,
+      );
+    }
   }
 
   @override
