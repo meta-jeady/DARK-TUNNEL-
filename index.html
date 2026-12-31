@@ -41,11 +41,11 @@
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
       html {
-        background-color: #F4F7FB;
-        color: #0F172A;
+        background-color: #061A28;
+        color: #F1F5F9;
       }
       html.dark {
-        background-color: #0B1120;
+        background-color: #060B1E;
         color: #F1F5F9;
       }
       body {
@@ -53,6 +53,18 @@
         -webkit-font-smoothing: antialiased;
         background-color: inherit;
         color: inherit;
+      }
+      .vpn-model-bg {
+        background:
+          radial-gradient(ellipse 95% 52% at 50% -6%, #0B586B 0%, #07384A 38%, #07192D 74%, #070C20 100%);
+      }
+      .vpn-model-bg-connected {
+        background:
+          radial-gradient(ellipse 95% 52% at 50% -6%, #095C52 0%, #063C3B 38%, #071A29 74%, #060E1B 100%);
+      }
+      .vpn-model-bg-suspended {
+        background:
+          radial-gradient(ellipse 95% 52% at 50% -6%, #4F1B2B 0%, #2C1224 38%, #100E22 74%, #070B1C 100%);
       }
       code, pre, .font-mono {
         font-family: 'JetBrains Mono', monospace;
@@ -105,22 +117,22 @@
         }
       }
       .animate-electric-spin {
-        animation: electricSpin 9s linear infinite;
+        animation: electricSpin 11s linear infinite;
       }
       .animate-electric-spin-fast {
-        animation: electricSpin 1.2s linear infinite;
+        animation: electricSpin 1.35s linear infinite;
       }
       .animate-electric-spin-reverse {
-        animation: electricSpinReverse 6.4s linear infinite;
+        animation: electricSpinReverse 8s linear infinite;
       }
       .animate-electric-wave {
-        animation: electricWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        animation: electricWave 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       }
       .animate-electric-wave-delay {
-        animation: electricWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+        animation: electricWave 2.6s cubic-bezier(0.16, 1, 0.3, 1) 1.3s infinite;
       }
       .animate-electric-corona {
-        animation: electricCorona 2.6s ease-in-out infinite;
+        animation: electricCorona 2.8s ease-in-out infinite;
       }
       .animate-transform-burst {
         animation: transformBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;

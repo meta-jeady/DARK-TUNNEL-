@@ -1106,7 +1106,7 @@ class _HomeScreenState extends State<HomeScreen>
                             });
                           }
                           Navigator.pop(ctx);
-                          showSnack("Bienvenue $name. Votre profil sécurisé est activé.", greenDark);
+                          showSnack("compte activer avec succès", greenDark);
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
@@ -1631,13 +1631,13 @@ class _HomeScreenState extends State<HomeScreen>
         final quotaText = quotaBytes > 0 ? formatBytes(quotaBytes) : "Illimité";
         await _showSystemNotification(
           id: 777,
-          title: "XB TUNNEL • Configuration Reçue",
+          title: "compte activer avec succès",
           body:
-              "Bonjour $displayProfileName, votre forfait ($quotaText) a été activé automatiquement depuis le Panel VPS.",
+              "Bonjour $displayProfileName, votre forfait ($quotaText) est actif.",
         );
         if (mounted) {
-          addLog("☁️ Config VPS reçue ($displayProfileName • $quotaText)");
-          showSnack("✅ Config reçue : $displayProfileName ($quotaText)", greenDark);
+          addLog("☁️ compte activer avec succès ($displayProfileName • $quotaText)");
+          showSnack("compte activer avec succès", greenDark);
         }
       } else if (manual && mounted) {
         showSnack("Synchronisation Panel à jour.", greenDark);

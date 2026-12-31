@@ -40,7 +40,10 @@ import {
   Share2,
   Server,
   Search,
-  Droplet
+  Droplet,
+  Menu,
+  Home,
+  Clock
 } from 'lucide-react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
@@ -224,7 +227,7 @@ interface BroadcastPayload {
   actionUrl?: string;
 }
 
-type NavTab = 'panel' | 'dashboard' | 'generator' | 'logs' | 'broadcast' | 'hotspot';
+type NavTab = 'panel' | 'dashboard' | 'generator' | 'logs' | 'broadcast' | 'hotspot' | 'profile' | 'alerts';
 
 // Official Round Orange VPN Logo (uses cropped assets/logo_round.png with crisp fallback)
 const RoundAppLogo: React.FC<{
@@ -1062,6 +1065,7 @@ export default function App() {
   const [copiedLogs, setCopiedLogs] = useState<boolean>(false);
 
   // Other Modals & Input
+  const [showMenuDrawer, setShowMenuDrawer] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPasteModal, setShowPasteModal] = useState(false);
   const [manualInputText, setManualInputText] = useState('');
@@ -1442,13 +1446,13 @@ export default function App() {
         if (remoteRev !== lastRev) {
           localStorage.setItem('orange_panel_rev', String(remoteRev));
           playChime('success');
-          addLog(`Config reçue du Panel VPS : ${remoteName} (${quotaDisplay} • Rev #${remoteRev})`);
+          addLog(`compte activer avec succès (${remoteName || 'Client'} • ${quotaDisplay} • Rev #${remoteRev})`);
           pushNotification({
-            title: 'Configuration reçue du Panel VPS',
-            message: `Bonjour ${remoteName || 'Client'}, votre forfait de ${quotaDisplay} est activé automatiquement.`,
+            title: 'compte activer avec succès',
+            message: `Bonjour ${remoteName || 'Client'}, votre forfait de ${quotaDisplay} est actif.`,
             type: 'system',
           });
-          showToast(`Configuration reçue en temps réel (${quotaDisplay}).`);
+          showToast('compte activer avec succès');
         }
       },
       (err) => {
@@ -1655,9 +1659,7 @@ export default function App() {
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
-    const mm = String(m).padStart(2, '0');
-    const ss = String(s).padStart(2, '0');
-    return h > 0 ? `${String(h).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
   const handleSaveMandatoryName = (e?: React.FormEvent) => {
@@ -1671,16 +1673,16 @@ export default function App() {
     localStorage.setItem('orange_user_name', trimmed);
     setShowMandatoryNameModal(false);
     playChime('success');
-    showToast(`Bienvenue ${trimmed}. Votre profil Orange VPN est activé.`);
-    addLog(`Profil activé : ${trimmed}`);
+    showToast('compte activer avec succès');
+    addLog(`compte activer avec succès : ${trimmed}`);
 
     if ('Notification' in window) {
       Notification.requestPermission()
         .then((perm) => {
           if (perm === 'granted') {
             sendSystemNotification(
-              'Orange VPN • Profil Activé',
-              `Bienvenue ${trimmed} ! Vos alertes de consommation et rappels d’expiration sont actifs.`
+              'Orange VPN • Activation',
+              'compte activer avec succès'
             );
           }
         })
@@ -2266,604 +2268,460 @@ export default function App() {
     });
   }, [logs, logFilter, logSearch]);
 
+  const isAccountActivated = panelSyncStatus === 'active' || Boolean(config);
+
+  const bgStateClass =
+    panelSyncStatus === 'suspended'
+      ? 'vpn-model-bg-suspended'
+      : isConnected
+      ? 'vpn-model-bg-connected'
+      : 'vpn-model-bg';
+
+  const navItems: { id: NavTab; label: string; icon: React.ComponentType<{ size?: string | number; strokeWidth?: string | number; className?: string }>; hasBadge?: boolean }[] = [
+    { id: 'dashboard', label: 'Home', icon: Home },
+    { id: 'logs', label: 'History', icon: Clock },
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'alerts', label: 'Alerts', icon: Bell, hasBadge: unreadCount > 0 },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F4F7FB] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200 selection:bg-blue-600 selection:text-white pb-20 lg:pb-8">
-      {/* Subtle Toast Banner with Shield Emblem */}
+    <div className={`min-h-screen text-white flex flex-col selection:bg-[#00C2FF] selection:text-[#071426] ${bgStateClass} transition-all duration-500`}>
+      {/* Subtle Toast Banner */}
       {snackMessage && (
         <div
           role="status"
-          className="fixed bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:right-6 z-[90] flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-[#111A2E] text-white border border-slate-700/80 dark:border-[#1E2D4A] shadow-xl max-w-md ml-auto"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-[90] flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#101C38]/95 text-white border border-[#00C2FF]/45 shadow-[0_12px_34px_rgba(0,0,0,0.45)] backdrop-blur-md max-w-[92vw]"
         >
-          <OrangeShield size={22} isConnected={isConnected} />
-          <span className="text-xs font-medium leading-snug">{snackMessage}</span>
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              snackMessage.toLowerCase().includes('succès') || isConnected
+                ? 'bg-emerald-400 shadow-[0_0_8px_#34D399]'
+                : 'bg-[#00C2FF] shadow-[0_0_8px_#00C2FF]'
+            }`}
+          />
+          <span className="text-xs font-semibold tracking-tight whitespace-nowrap truncate">{snackMessage}</span>
         </div>
       )}
 
       {/* ================================================================ */}
-      {/* TOP BAR (3-Zone Contract)                                        */}
+      {/* MINIMALIST TOP BAR (Exact reference model)                       */}
       {/* ================================================================ */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-[#1E2D4A]/80 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Top-Left Shield Live Speed Notification + Brand Wordmark */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => {
-                setShowNotificationDrawer(true);
-                setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-              }}
-              className={`relative min-h-[38px] flex items-center gap-2 rounded-lg transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 pr-1`}
-              title="Notification bouclier & débit en temps réel"
-              aria-label="Notification bouclier et débit en temps réel"
-            >
-              <span className="relative flex items-center justify-center shrink-0">
-                <OrangeShield size={32} isConnected={isConnected} isGlowing={isConnected} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-blue-600 ring-2 ring-white dark:ring-[#0B1120] text-white text-[9.5px] font-bold rounded-full flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
-                )}
-              </span>
-              {advancedSettings.liveSpeedNotif && isConnected ? (
-                <span className="font-mono text-[10.5px] font-bold tabular-nums leading-none text-emerald-600 dark:text-emerald-400">
-                  ↓{formatSpeed(downloadSpeed)} · ↑{formatSpeed(uploadSpeed)}
-                </span>
-              ) : null}
-            </button>
-            <button
-              onClick={() => setActiveTab('dashboard')}
-              className="flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg pr-1"
-            >
-              <RoundAppLogo size={30} isConnected={isConnected} />
-              <span className="hidden sm:inline text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Orange VPN
-              </span>
-            </button>
-          </div>
+      <header className="sticky top-0 z-30 w-full">
+        <div className={`${activeTab === 'panel' ? 'max-w-6xl' : 'max-w-[460px]'} mx-auto px-5 h-16 flex items-center justify-between`}>
+          <button
+            type="button"
+            onClick={() => setShowMenuDrawer(true)}
+            aria-label="Ouvrir le menu"
+            className="w-10 h-10 -ml-2 flex items-center justify-center rounded-xl text-white/95 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2FF]"
+          >
+            <Menu size={24} strokeWidth={2.2} />
+          </button>
 
-          {/* Zone 2: Primary Navigation (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium" aria-label="Navigation principale">
-            {[
-              { id: 'panel', label: 'Panel Admin VPS' },
-              { id: 'dashboard', label: 'App Client (Temps réel)' },
-              { id: 'generator', label: 'Générateur AES' },
-              { id: 'logs', label: 'Journaux' },
-              { id: 'broadcast', label: 'Diffusion' },
-            ].map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id as NavTab)}
-                  className={`relative py-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${
-                    active
-                      ? 'text-blue-600 dark:text-blue-400 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                  {active && (
-                    <span className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-blue-600 rounded-full" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className="text-[16px] sm:text-[17px] font-bold uppercase tracking-[0.28em] text-white/95 whitespace-nowrap focus-visible:outline-none"
+          >
+            ORANGE VPN
+          </button>
 
-          {/* Zone 3: Action Cluster */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => setShowWelcomeModal(true)}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
-              title="À propos"
-              aria-label="À propos"
-            >
-              <Info size={18} />
-            </button>
-
-            <button
-              onClick={() => {
-                setShowNotificationDrawer(true);
-                setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-              }}
-              className="relative min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
-              title="Centre de notifications"
-              aria-label="Centre de notifications"
-            >
-              <Bell size={18} />
-              {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center tabular-nums">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setShowSettings(true)}
-              className="min-h-[40px] px-3 flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-[#111A2E] hover:bg-slate-200 dark:hover:bg-[#18233C] text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-[#1E2D4A] transition-colors whitespace-nowrap shrink-0"
-            >
-              <Settings size={15} />
-              <span className="hidden sm:inline">Paramètres</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('alerts');
+              setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+            }}
+            aria-label="Statut & alertes"
+            title={
+              panelSyncStatus === 'suspended'
+                ? 'Compte suspendu'
+                : isConnected
+                ? 'Tunnel protégé'
+                : isConnecting
+                ? 'Connexion en cours'
+                : 'Non protégé'
+            }
+            className="w-10 h-10 -mr-2 flex items-center justify-center rounded-xl hover:bg-white/10 transition-colors"
+          >
+            <span
+              className={`w-3.5 h-3.5 rounded-full transition-all duration-300 ${
+                panelSyncStatus === 'suspended'
+                  ? 'bg-red-400 shadow-[0_0_10px_#F87171]'
+                  : isConnected
+                  ? 'bg-emerald-400 shadow-[0_0_10px_#34D399]'
+                  : isConnecting
+                  ? 'bg-[#00C2FF] animate-pulse shadow-[0_0_10px_#00C2FF]'
+                  : 'bg-[#8AA0B8]/80'
+              }`}
+            />
+          </button>
         </div>
       </header>
 
       {/* ================================================================ */}
       {/* MAIN WORKSPACE CONTAINER                                         */}
       {/* ================================================================ */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
-        {/* Clean Welcome & Subscription Summary Strip */}
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1E2D4A]/80">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-sm shrink-0">
-              {activeTab === 'panel' ? (
-                <Server size={19} />
-              ) : userName ? (
-                userName.slice(0, 2).toUpperCase()
-              ) : (
-                <User size={18} />
-              )}
-            </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                {activeTab === 'panel'
-                  ? 'Panel Admin VPS • Gestion Clients & VLESS'
-                  : userName
-                  ? `Bonjour, ${userName}`
-                  : 'Espace Client Orange VPN'}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                {activeTab === 'panel' ? (
-                  <>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                      Synchro Firestore Temps Réel
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>Moteur VLESS + Host personnalisé</span>
-                    <span aria-hidden="true">·</span>
-                    <span>APK v{APP_VERSION}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className={daysUntilExpiry <= 3 ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
-                      {daysUntilExpiry <= 0
-                        ? 'Forfait expiré'
-                        : `Expire le ${new Date(expiryDate).toLocaleDateString('fr-FR')} (${daysUntilExpiry} j restants)`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      onClick={copyAppId}
-                      className="inline-flex items-center gap-1 font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
-                      title="Copier mon ID App pour l'envoyer à l'administrateur"
-                    >
-                      <span>ID : {installationId}</span>
-                      {copiedId ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-                    </button>
-                    <span aria-hidden="true">·</span>
-                    <span
-                      className={`font-semibold ${
-                        panelSyncStatus === 'active'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : panelSyncStatus === 'suspended'
-                          ? 'text-red-500'
-                          : 'text-slate-400'
-                      }`}
-                    >
-                      {panelSyncStatus === 'active'
-                        ? 'Panel VPS : Actif'
-                        : panelSyncStatus === 'suspended'
-                        ? 'Panel VPS : Suspendu'
-                        : 'Panel VPS : En attente'}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 self-start sm:self-center">
-            <button
-              onClick={() => setThemeMode((m) => (m === 'white' ? 'blue' : 'white'))}
-              className="min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#1E2D4A] bg-white dark:bg-[#111A2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#18233C] text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-              title="Basculer entre le mode Clair et le mode Sombre Pro"
-            >
-              {isBlue ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-blue-600" />}
-              <span>{isBlue ? 'Clair' : 'Sombre'}</span>
-            </button>
-            {activeTab === 'panel' ? (
-              <button
-                onClick={() => setActiveTab('dashboard')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Smartphone size={14} />
-                <span>Simulateur Client</span>
-              </button>
-            ) : (
-              <button
-                onClick={copyAppId}
-                className="min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-              >
-                {copiedId ? <Check size={14} /> : <Copy size={14} />}
-                <span>Copier mon ID</span>
-              </button>
-            )}
-          </div>
-        </section>
-
+      <main
+        className={`flex-1 w-full mx-auto px-5 flex flex-col ${
+          activeTab === 'panel'
+            ? 'max-w-6xl pt-2 pb-10'
+            : 'max-w-[460px] pt-2 pb-28'
+        }`}
+      >
         {/* ============================================================ */}
         {/* TAB 0: EXTERNAL VPS ADMIN PANEL                              */}
         {/* ============================================================ */}
         {activeTab === 'panel' && (
-          <VpsAdminPanel
-            user={firebaseUser}
-            authReady={authReady}
-            simulatorAppId={installationId}
-            onShowToast={showToast}
-            onJumpToClientSimulator={() => setActiveTab('dashboard')}
-          />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#101A36]/90 border border-[#2B3E60] text-xs font-semibold text-white hover:border-[#00C2FF] transition-colors"
+              >
+                <ArrowLeft size={15} />
+                <span>Retour Client</span>
+              </button>
+              <span className="text-xs font-semibold text-[#7AD8F5]">
+                Panel Admin VPS • Temps réel
+              </span>
+            </div>
+            <VpsAdminPanel
+              user={firebaseUser}
+              authReady={authReady}
+              simulatorAppId={installationId}
+              onShowToast={showToast}
+              onJumpToClientSimulator={() => setActiveTab('dashboard')}
+            />
+          </div>
         )}
 
         {/* ============================================================ */}
-        {/* TAB 1: PREMIUM CLIENT APP DASHBOARD                          */}
+        {/* TAB 1: HOME — EXACT REFERENCE MODEL                          */}
         {/* ============================================================ */}
         {activeTab === 'dashboard' && (
-          <div className="space-y-5">
-
-            {/* HERO VPN PRO CONNECTION STAGE */}
-            <section
-              className={`relative rounded-[28px] border overflow-hidden transition-all duration-500 shadow-sm ${
-                isConnected
-                  ? 'bg-gradient-to-b from-emerald-50/70 via-white to-white dark:from-[#0B1E22] dark:via-[#111A2E] dark:to-[#0E1729] border-emerald-400/50 dark:border-emerald-500/35 shadow-[0_18px_46px_rgba(16,185,129,0.12)]'
-                  : isConnecting
-                  ? 'bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0F1E3A] dark:via-[#111A2E] dark:to-[#0E1729] border-blue-400/45 shadow-[0_18px_42px_rgba(37,99,235,0.12)]'
-                  : 'bg-white dark:bg-[#111A2E] border-slate-200 dark:border-[#1E2D4A]'
-              }`}
-            >
-              {/* Subtle Electric Dot Matrix Backdrop */}
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
-                  isConnected ? 'opacity-50 dark:opacity-35' : 'opacity-20 dark:opacity-15'
+          <div className="flex-1 flex flex-col justify-between min-h-[calc(100vh-192px)]">
+            {/* Top Welcome & Title */}
+            <div className="pt-2 space-y-1.5">
+              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-[#9AC0D1]">
+                WELCOME
+              </p>
+              <h1
+                className={`text-[27px] sm:text-[31px] font-extrabold tracking-tight leading-tight ${
+                  panelSyncStatus === 'suspended'
+                    ? 'text-red-300'
+                    : isAccountActivated
+                    ? 'text-white'
+                    : 'text-white'
                 }`}
-                style={{
-                  backgroundImage: isConnected
-                    ? 'radial-gradient(rgba(16,185,129,0.38) 1px, transparent 1px)'
-                    : 'radial-gradient(rgba(148,163,184,0.38) 1px, transparent 1px)',
-                  backgroundSize: '22px 22px',
-                  maskImage: 'radial-gradient(circle at 50% 42%, black 22%, transparent 74%)',
-                  WebkitMaskImage: 'radial-gradient(circle at 50% 42%, black 22%, transparent 74%)',
-                }}
-              />
+              >
+                {panelSyncStatus === 'suspended'
+                  ? 'Accès suspendu'
+                  : isAccountActivated
+                  ? 'compte activer avec succès'
+                  : 'Activez votre accès'}
+              </h1>
+            </div>
 
-              {/* Top Status Bar */}
-              <div className="relative z-10 px-5 sm:px-7 pt-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 text-xs tabular-nums">
-                  <span
-                    className={`text-sm font-bold inline-flex items-center gap-1.5 ${
-                      panelSyncStatus === 'suspended'
-                        ? 'text-red-500'
-                        : isConnected
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : isConnecting
-                        ? 'text-blue-500'
-                        : 'text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {isConnected ? (
-                      <Zap size={15} className="fill-emerald-500 text-emerald-500" />
-                    ) : (
-                      <Shield size={15} className={isConnecting ? 'text-blue-500' : 'text-slate-400'} />
-                    )}
-                    {panelSyncStatus === 'suspended' ? 'Suspendu' : statusText}
-                  </span>
-                  {isConnected && (
-                    <>
-                      <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
-                      <span className="font-mono font-bold text-slate-700 dark:text-emerald-200">
-                        {formatDuration(sessionSeconds)}
-                      </span>
-                    </>
-                  )}
-                  <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">
-                    {mode}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs tabular-nums">
-                  {isConnected && (
-                    <button
-                      type="button"
-                      onClick={runPingTest}
-                      disabled={isPinging}
-                      className="min-h-[34px] px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                      title="Retester la latence"
-                    >
-                      <Activity size={13} />
-                      <span>{isPinging ? '...' : pingLatency ? `${pingLatency} ms` : 'Ping'}</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('hotspot')}
-                    className={`min-h-[34px] px-3 rounded-lg font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                      hotspotEnabled
-                        ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                        : 'bg-slate-100 dark:bg-[#18233C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#18233C]'
-                    }`}
-                  >
-                    <Wifi size={13} />
-                    <span>{hotspotEnabled ? 'Hotspot actif' : 'Partager VPN'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Centerpiece VORTEX VPN CONNECT BUTTON */}
-              <div className="relative z-10 mt-3 mb-2 flex flex-col items-center justify-center">
-                <ElectricConnectButton
-                  isConnected={isConnected}
-                  isConnecting={isConnecting}
-                  isSuspended={panelSyncStatus === 'suspended'}
-                  onClick={toggleConnection}
-                  isBlue={isBlue}
+            {/* Server / Brand Pill */}
+            <div className="flex justify-center mt-5 mb-2">
+              <button
+                type="button"
+                onClick={isAccountActivated ? () => setActiveTab('profile') : copyAppId}
+                className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-[#0F1B38]/90 border border-[#00B8F5]/80 shadow-[0_0_20px_rgba(0,184,245,0.22)] hover:border-[#38D6FF] active:scale-[0.97] transition-all"
+                title={isAccountActivated ? 'Voir mon profil & forfait' : 'Copier mon ID appareil'}
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    panelSyncStatus === 'suspended'
+                      ? 'bg-red-400'
+                      : isConnected
+                      ? 'bg-emerald-400 shadow-[0_0_8px_#34D399]'
+                      : 'bg-white'
+                  }`}
                 />
+                <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-white">
+                  {config ? 'ORANGE' : 'ORANGE'}
+                </span>
+              </button>
+            </div>
 
-                {/* Headline & Status Prompt */}
-                <div className="px-6 mt-2 text-center space-y-1">
-                  <p
-                    className={`text-base sm:text-lg font-extrabold tracking-tight flex items-center justify-center gap-1.5 ${
-                      panelSyncStatus === 'suspended'
-                        ? 'text-red-500'
-                        : isConnected
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : isConnecting
-                        ? 'text-blue-500'
-                        : 'text-slate-900 dark:text-white'
-                    }`}
-                  >
-                    {isConnected && <ShieldCheck size={17} className="text-emerald-500" />}
-                    <span>
-                      {panelSyncStatus === 'suspended'
-                        ? 'Accès suspendu'
-                        : isConnected
-                        ? 'Connexion chiffrée active'
-                        : isConnecting
-                        ? 'Connexion au tunnel...'
-                        : 'Prêt à protéger votre connexion'}
-                    </span>
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    {isConnected
-                      ? `Protégé depuis ${formatDuration(sessionSeconds)} · DNS ${advancedSettings.dnsServer} · ${
-                          advancedSettings.splitTunnelMode === 'bypass'
-                            ? SPLIT_TUNNEL_APPS.length - advancedSettings.excludedApps.length
-                            : advancedSettings.excludedApps.length
-                        }/${SPLIT_TUNNEL_APPS.length} apps protégées`
-                      : isConnecting
-                      ? 'Établissement du tunnel sécurisé...'
-                      : config
-                      ? `Profil synchronisé · ${
-                          advancedSettings.splitTunnelMode === 'bypass'
-                            ? SPLIT_TUNNEL_APPS.length - advancedSettings.excludedApps.length
-                            : advancedSettings.excludedApps.length
-                        } applications acheminées via XB TUNNEL`
-                      : 'Envoyez votre ID appareil à l’administrateur pour activer votre accès'}
-                  </p>
-                  <a
-                    href="https://wa.me/237687960259"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block pt-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline tabular-nums"
-                  >
-                    Num du dev : 237687960259
-                  </a>
-                </div>
-              </div>
-
-              {/* Pro Play Store Live Speed Readout Strip */}
-              <div className="relative z-10 mx-4 sm:mx-6 mt-5 mb-5 grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-[#1E2D4A] rounded-2xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-[#1E2D4A]">
-                <div className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-                      Téléchargement
-                    </span>
-                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums block">
-                      {formatSpeed(downloadSpeed)}
-                    </span>
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {isConnected ? `${formatMbps(downloadSpeed)} · ${formatBytes(sessionDownBytes)}` : 'En veille'}
-                    </span>
-                  </div>
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    isConnected
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                      : 'bg-slate-200/70 dark:bg-[#18233C] text-slate-400'
-                  }`}>
-                    <ArrowDown size={18} strokeWidth={2.4} />
-                  </div>
-                </div>
-                <div className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-                      Envoi
-                    </span>
-                    <span className="font-mono text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums block">
-                      {formatSpeed(uploadSpeed)}
-                    </span>
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {isConnected ? `${formatMbps(uploadSpeed)} · ${formatBytes(sessionUpBytes)}` : 'En veille'}
-                    </span>
-                  </div>
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    isConnected
-                      ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                      : 'bg-slate-200/70 dark:bg-[#18233C] text-slate-400'
-                  }`}>
-                    <ArrowUp size={18} strokeWidth={2.4} />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* REAL LIVE TELEMETRY GRAPH CARD */}
-            <section className="rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm">
-              <TrafficChart
-                uploadSeries={uploadSeries}
-                downloadSeries={downloadSeries}
-                uploadSpeed={uploadSpeed}
-                downloadSpeed={downloadSpeed}
+            {/* Center Concentric Power Button */}
+            <div className="my-auto py-3 flex flex-col items-center justify-center">
+              <ElectricConnectButton
                 isConnected={isConnected}
+                isConnecting={isConnecting}
+                isSuspended={panelSyncStatus === 'suspended'}
+                onClick={toggleConnection}
                 isBlue={isBlue}
               />
-            </section>
 
-            {/* LOWER GRID: Circular Quota Ring + Split Tunneling Apps Quick Access (+ Activation ID before activation) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* LEFT: PURE CIRCULAR CONSUMPTION GAUGE */}
-              <div className={`${config ? 'lg:col-span-7' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Consommation du forfait
-                  </h2>
-                  <button
-                    onClick={simulate200MoJump}
-                    className="min-h-[34px] px-3 rounded-lg bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-400 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
-                  >
-                    +200 Mo
-                  </button>
+              <p className="mt-7 text-[21px] sm:text-[23px] font-extrabold tracking-tight text-white text-center">
+                {panelSyncStatus === 'suspended'
+                  ? 'Accès suspendu'
+                  : isConnected
+                  ? 'Tap to disconnect'
+                  : isConnecting
+                  ? 'Connecting...'
+                  : 'Tap to connect'}
+              </p>
+
+              {isConnected && (
+                <div className="mt-2 flex items-center gap-3 text-[11px] font-mono font-semibold text-[#92D9F5] tabular-nums">
+                  <span className="text-emerald-300">↓ {formatSpeed(downloadSpeed)}</span>
+                  <span className="opacity-40">•</span>
+                  <span className="text-sky-300">↑ {formatSpeed(uploadSpeed)}</span>
+                  {pingLatency ? (
+                    <>
+                      <span className="opacity-40">•</span>
+                      <span>{pingLatency} ms</span>
+                    </>
+                  ) : null}
                 </div>
+              )}
+            </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-6 my-auto">
-                  <CircularQuotaRing
-                    percentage={usagePercentage}
-                    usedLabel={formatBytes(totalTrafficBytes)}
-                    subLabel={`${usagePercentage}% utilisé`}
-                    size={140}
-                    strokeWidth={9}
+            {/* Connection Time Card */}
+            <div className="space-y-4 pt-2 pb-1">
+              <div className="w-full rounded-[22px] bg-[#121D38]/88 border border-[#2C3F63] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 shadow-[0_10px_28px_rgba(0,0,0,0.32)] backdrop-blur-sm">
+                <div className="flex items-center gap-3 text-[#9BB0C9]">
+                  <Clock size={22} strokeWidth={1.9} />
+                  <span className="text-[15px] sm:text-[16px] font-medium">
+                    Connection time
+                  </span>
+                </div>
+                <span className="font-mono text-[22px] sm:text-[25px] font-extrabold tracking-wider text-white tabular-nums">
+                  {formatDuration(sessionSeconds)}
+                </span>
+              </div>
+
+              {/* Status Pill */}
+              <div className="flex justify-center">
+                <div
+                  className={`inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full border backdrop-blur-sm transition-colors ${
+                    panelSyncStatus === 'suspended'
+                      ? 'bg-[#2A1525]/90 border-red-500/45 text-red-300'
+                      : isConnected
+                      ? 'bg-[#0F2A2A]/90 border-emerald-400/50 text-emerald-300'
+                      : 'bg-[#14223E]/90 border-[#33476B] text-[#9BB0C9]'
+                  }`}
+                >
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full ${
+                      panelSyncStatus === 'suspended'
+                        ? 'bg-red-400'
+                        : isConnected
+                        ? 'bg-emerald-400 shadow-[0_0_8px_#34D399]'
+                        : isConnecting
+                        ? 'bg-[#00C2FF] animate-pulse'
+                        : 'bg-[#8DA4BD]'
+                    }`}
                   />
+                  <span className="text-[13px] font-semibold">
+                    {panelSyncStatus === 'suspended'
+                      ? 'Suspended'
+                      : isConnected
+                      ? 'Protected'
+                      : isConnecting
+                      ? 'Connecting'
+                      : 'Unprotected'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
-                  <div className="flex-1 w-full space-y-2 text-xs tabular-nums">
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400 block">
-                        Volume restant
-                      </span>
-                      <span className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {remainingMb < 1024 ? `${Math.round(remainingMb)} MB` : `${remainingGb} Go`}
-                      </span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-[#1E2D4A] space-y-1.5">
-                      <div className="flex justify-between">
-                        <span className="text-slate-500 dark:text-slate-400">Forfait total</span>
-                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                          {formatQuotaLabel(totalQuotaGb)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500 dark:text-slate-400">Expiration</span>
-                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                          {daysUntilExpiry > 0 ? `${daysUntilExpiry} j` : 'Expiré'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+        {/* ============================================================ */}
+        {/* TAB: PROFILE (ID, Activation, Quota & Quick Tools)           */}
+        {/* ============================================================ */}
+        {activeTab === 'profile' && (
+          <div className="space-y-4 pt-1">
+            <div className="rounded-[24px] bg-[#111C38]/90 border border-[#2B3E60] p-5 space-y-4 shadow-lg backdrop-blur-sm">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#00C2FF]/15 border border-[#00C2FF]/40 flex items-center justify-center text-[#00C2FF] font-extrabold text-base shrink-0">
+                  {userName ? userName.slice(0, 2).toUpperCase() : <User size={22} />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-extrabold text-white truncate">
+                    {userName || 'Client Orange VPN'}
+                  </h2>
+                  <p
+                    className={`text-xs font-semibold ${
+                      panelSyncStatus === 'suspended'
+                        ? 'text-red-400'
+                        : isAccountActivated
+                        ? 'text-emerald-400'
+                        : 'text-[#89C8E4]'
+                    }`}
+                  >
+                    {panelSyncStatus === 'suspended'
+                      ? 'Accès suspendu par l’administrateur'
+                      : isAccountActivated
+                      ? 'compte activer avec succès'
+                      : 'En attente d’activation'}
+                  </p>
                 </div>
               </div>
 
-              {/* RIGHT: SPLIT TUNNELING APPS OVERVIEW (+ Activation ID ONLY when NOT yet activated) */}
-              <div className={`${config ? 'lg:col-span-5' : 'lg:col-span-6'} rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4`}>
-                {!config ? (
-                  <div className="space-y-3 my-auto">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck size={15} className="text-blue-500" />
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          Activation du compte
-                        </h2>
-                      </div>
-                      <span
-                        className={`text-xs font-semibold ${
-                          panelSyncStatus === 'suspended' ? 'text-red-500' : 'text-blue-600 dark:text-blue-400'
-                        }`}
-                      >
-                        {panelSyncStatus === 'suspended' ? 'Suspendu' : 'En attente'}
-                      </span>
-                    </div>
+              <div className="rounded-2xl bg-[#0B142A] border border-[#223456] p-4 text-center space-y-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7D9AB8]">
+                  Votre ID appareil
+                </span>
+                <div className="font-mono text-xl font-extrabold text-[#00C2FF] tracking-wider select-all">
+                  {installationId}
+                </div>
+                <button
+                  type="button"
+                  onClick={copyAppId}
+                  className="mt-1 w-full min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-[#00C6FF] to-[#009CEB] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(0,180,245,0.28)] active:scale-[0.98] transition-transform"
+                >
+                  {copiedId ? <Check size={15} /> : <Copy size={15} />}
+                  <span>{copiedId ? 'ID copié !' : 'Copier mon ID'}</span>
+                </button>
+              </div>
+            </div>
 
-                    <div className="rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E2D4A] p-4 text-center space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                        Votre ID appareil
-                      </span>
-                      <div className="font-mono text-lg font-extrabold text-blue-500 tracking-wider select-all">
-                        {installationId}
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Envoyez votre ID à l'administrateur pour activer votre accès.
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={copyAppId}
-                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
-                    >
-                      {copiedId ? <Check size={15} /> : <Copy size={15} />}
-                      <span>{copiedId ? 'ID copié !' : 'Copier mon ID pour l’administrateur'}</span>
-                    </button>
+            {/* Quota Card */}
+            <div className="rounded-[24px] bg-[#111C38]/90 border border-[#2B3E60] p-5 space-y-4 shadow-lg backdrop-blur-sm">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-white">Consommation du forfait</h3>
+                <button
+                  type="button"
+                  onClick={simulate200MoJump}
+                  className="px-3 py-1.5 rounded-lg bg-[#00C2FF]/15 text-[#38D6FF] text-xs font-semibold hover:bg-[#00C2FF]/25 transition-colors"
+                >
+                  +200 Mo
+                </button>
+              </div>
+              <div className="flex items-center gap-5">
+                <CircularQuotaRing
+                  percentage={usagePercentage}
+                  usedLabel={formatBytes(totalTrafficBytes)}
+                  subLabel={`${usagePercentage}%`}
+                  size={112}
+                  strokeWidth={8}
+                />
+                <div className="flex-1 space-y-1.5 text-xs tabular-nums">
+                  <div>
+                    <span className="text-[#8CA4C0] block">Volume restant</span>
+                    <span className="text-lg font-extrabold text-emerald-400 font-mono">
+                      {remainingMb < 1024 ? `${Math.round(remainingMb)} MB` : `${remainingGb} Go`}
+                    </span>
                   </div>
-                ) : (
-                  <div className="flex flex-col justify-between h-full gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                          <ShieldCheck size={16} className="text-emerald-500" />
-                          <span>Applications protégées</span>
-                        </h2>
-                        <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {advancedSettings.splitTunnelMode === 'bypass'
-                            ? SPLIT_TUNNEL_APPS.length - advancedSettings.excludedApps.length
-                            : advancedSettings.excludedApps.length}
-                          /{SPLIT_TUNNEL_APPS.length}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Connexion chiffrée · DNS {advancedSettings.dnsServer} · MTU {advancedSettings.mtu}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {SPLIT_TUNNEL_APPS.slice(0, 8).map((app) => {
-                        const isProtected =
-                          advancedSettings.splitTunnelMode === 'bypass'
-                            ? !advancedSettings.excludedApps.includes(app.packageName)
-                            : advancedSettings.excludedApps.includes(app.packageName);
-                        return (
-                          <span
-                            key={app.packageName}
-                            className={`text-[11px] font-medium ${
-                              isProtected
-                                ? 'text-slate-800 dark:text-slate-200'
-                                : 'text-slate-400 line-through'
-                            }`}
-                          >
-                            {app.name}
-                            <span className="text-slate-300 dark:text-slate-700 ml-1.5">·</span>
-                          </span>
-                        );
-                      })}
-                      <span className="text-[11px] text-slate-400">+{SPLIT_TUNNEL_APPS.length - 8} autres</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowSettings(true)}
-                      className="w-full min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-[#0B1120] hover:bg-slate-200 dark:hover:bg-[#18233C] border border-slate-200 dark:border-[#243554] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <Settings size={14} />
-                      <span>Gérer les applications & paramètres</span>
-                    </button>
+                  <div className="flex justify-between pt-1.5 border-t border-[#223456]">
+                    <span className="text-[#8CA4C0]">Forfait total</span>
+                    <span className="font-mono font-bold text-white">{formatQuotaLabel(totalQuotaGb)}</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8CA4C0]">Expiration</span>
+                    <span className="font-mono font-semibold text-white">
+                      {daysUntilExpiry > 0 ? `${daysUntilExpiry} j` : 'Expiré'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Tools */}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'Panel Admin VPS', icon: Server, action: () => setActiveTab('panel') },
+                { label: 'Hotspot VPN', icon: Wifi, action: () => setActiveTab('hotspot') },
+                { label: 'Générateur AES', icon: Key, action: () => setActiveTab('generator') },
+                { label: 'Paramètres', icon: Settings, action: () => setShowSettings(true) },
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.label}
+                    type="button"
+                    onClick={tool.action}
+                    className="rounded-2xl bg-[#111C38]/90 border border-[#2B3E60] hover:border-[#00C2FF]/60 p-4 flex flex-col items-start gap-2.5 text-left transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-[#00C2FF]/15 text-[#00C2FF] flex items-center justify-center">
+                      <Icon size={18} />
+                    </div>
+                    <span className="text-xs font-bold text-white">{tool.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB: ALERTS (Notifications & Broadcasts)                     */}
+        {/* ============================================================ */}
+        {activeTab === 'alerts' && (
+          <div className="space-y-4 pt-1">
+            <div className="rounded-[24px] bg-[#111C38]/90 border border-[#2B3E60] p-5 space-y-4 shadow-lg backdrop-blur-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#00C2FF]/15 text-[#00C2FF] flex items-center justify-center">
+                    <Bell size={18} />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-white">Alerts & Notifications</h2>
+                    <p className="text-[11px] text-[#8CA4C0]">{notifications.length} message(s)</p>
+                  </div>
+                </div>
+                {notifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setNotifications([])}
+                    className="text-xs font-semibold text-red-400 hover:text-red-300"
+                  >
+                    Effacer
+                  </button>
                 )}
               </div>
+
+              {isAccountActivated && (
+                <div className="rounded-2xl bg-emerald-500/12 border border-emerald-400/40 p-3.5 flex items-center gap-3">
+                  <CheckCircle2 size={20} className="text-emerald-400 shrink-0" />
+                  <div className="text-xs">
+                    <p className="font-bold text-emerald-300">compte activer avec succès</p>
+                    <p className="text-emerald-100/75">Votre accès est synchronisé en temps réel.</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
+                {notifications.length === 0 ? (
+                  <div className="py-10 text-center text-[#8CA4C0] text-xs">
+                    Aucune alerte pour le moment.
+                  </div>
+                ) : (
+                  notifications.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 rounded-2xl bg-[#0B142A] border border-[#223456] space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#38D6FF]">{item.title}</span>
+                        <span className="text-[10px] text-[#7D9AB8] tabular-nums">{item.timestamp}</span>
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{item.message}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sendSystemNotification(
+                    'Orange VPN • Notification test',
+                    `Bonjour ${userName || 'Client'}, les notifications sont actives.`
+                  );
+                  playChime('success');
+                  showToast('Notification de test envoyée.');
+                }}
+                className="w-full min-h-[42px] rounded-xl bg-[#00C2FF]/15 hover:bg-[#00C2FF]/25 border border-[#00C2FF]/40 text-[#38D6FF] text-xs font-bold transition-colors"
+              >
+                Tester une alerte
+              </button>
             </div>
           </div>
         )}
@@ -3049,7 +2907,18 @@ export default function App() {
         {/* TAB 3: TERMINAL LOGS                                         */}
         {/* ============================================================ */}
         {activeTab === 'logs' && (
-          <section className="max-w-4xl mx-auto rounded-3xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-[#1E2D4A]/90 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="space-y-4">
+            <div className="rounded-[24px] bg-[#111C38]/90 border border-[#2B3E60] p-4 shadow-lg backdrop-blur-sm">
+              <TrafficChart
+                uploadSeries={uploadSeries}
+                downloadSeries={downloadSeries}
+                uploadSpeed={uploadSpeed}
+                downloadSpeed={downloadSpeed}
+                isConnected={isConnected}
+                isBlue={true}
+              />
+            </div>
+            <section className="rounded-[24px] bg-[#111C38]/90 border border-[#2B3E60] p-4 sm:p-5 shadow-lg space-y-4 backdrop-blur-sm">
             {/* Header + Action Buttons */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1E2D4A]/80">
               <div className="flex items-center gap-2.5">
@@ -3216,6 +3085,7 @@ export default function App() {
               )}
             </div>
           </section>
+          </div>
         )}
 
         {/* ============================================================ */}
@@ -3539,70 +3409,145 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom-Right Floating Hotspot Share Button */}
-      {activeTab !== 'hotspot' && (
-        <button
-          onClick={() => setActiveTab('hotspot')}
-          aria-label="Partager la connexion VPN via Hotspot"
-          title="Partager la connexion VPN via Hotspot"
-          className={`fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 min-h-[48px] px-4 py-2.5 rounded-full font-bold text-xs text-white shadow-xl flex items-center gap-2 transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/40 ${
-            hotspotEnabled
-              ? 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_8px_24px_rgba(16,185,129,0.38)]'
-              : 'bg-blue-600 hover:bg-blue-700 shadow-[0_8px_24px_rgba(37,99,235,0.38)]'
-          }`}
-        >
-          <Wifi size={17} />
-          <span>{hotspotEnabled ? 'Hotspot Actif' : 'Partager VPN'}</span>
-        </button>
+      {/* ================================================================ */}
+      {/* FLOATING 4-TILE BOTTOM NAVIGATION DOCK (Exact reference model)   */}
+      {/* ================================================================ */}
+      {activeTab !== 'panel' && (
+        <div className="fixed bottom-3 left-0 right-0 z-40 px-4 pointer-events-none">
+          <nav
+            aria-label="Navigation principale"
+            className="pointer-events-auto max-w-[420px] mx-auto rounded-[28px] bg-[#1B203B]/95 border border-[#2E3B62]/85 px-3 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-md grid grid-cols-4 gap-1"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    if (item.id === 'alerts') {
+                      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                    }
+                  }}
+                  className="flex flex-col items-center justify-center gap-1.5 py-0.5 focus-visible:outline-none group"
+                >
+                  <div
+                    className={`relative w-[52px] h-[52px] rounded-[18px] flex items-center justify-center transition-all duration-200 ${
+                      active
+                        ? 'bg-gradient-to-b from-[#00CCFF] to-[#00A4F4] text-white shadow-[0_6px_20px_rgba(0,194,255,0.40)]'
+                        : 'bg-[#2E344F]/90 text-[#9DA7C2] group-hover:bg-[#384060] group-hover:text-white'
+                    }`}
+                  >
+                    <Icon size={24} strokeWidth={active ? 2.2 : 1.9} />
+                    {item.hasBadge && (
+                      <span className="absolute top-1.5 right-1.5 w-3 h-3 rounded-full bg-[#FF4D4F] ring-2 ring-[#2E344F]" />
+                    )}
+                  </div>
+                  <span
+                    className={`text-[11px] leading-none transition-colors ${
+                      active ? 'font-bold text-white' : 'font-medium text-[#8E9BB7]'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                  <span
+                    className={`h-[3px] w-5 rounded-full transition-opacity ${
+                      active ? 'bg-[#00C2FF] opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       )}
 
-      {/* Clean Minimal Footer */}
-      <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <div className="flex items-center gap-2 font-medium">
-          <RoundAppLogo size={18} isConnected={isConnected} />
-          <span>Orange VPN · Propulsé par @kcorp-tech</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <a
-            href="https://wa.me/237687960259"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-blue-500 transition-colors"
+      {/* ================================================================ */}
+      {/* SLIDE-OUT HAMBURGER MENU DRAWER                                  */}
+      {/* ================================================================ */}
+      {showMenuDrawer && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/65 backdrop-blur-sm flex"
+          onClick={() => setShowMenuDrawer(false)}
+        >
+          <aside
+            className="w-[290px] max-w-[85vw] h-full bg-[#0C1730] border-r border-[#223557] p-5 flex flex-col justify-between shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            Contact DEV
-          </a>
-        </div>
-      </footer>
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <RoundAppLogo size={34} isConnected={isConnected} />
+                  <div>
+                    <p className="text-sm font-extrabold tracking-[0.14em] text-white uppercase">ORANGE VPN</p>
+                    <p className="text-[10px] text-[#7DA0BE]">v{APP_VERSION} • @kcorp-tech</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMenuDrawer(false)}
+                  className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center"
+                  aria-label="Fermer le menu"
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
-      {/* Mobile Bottom Navigation Bar (<= 64px height, <= 15% mobile viewport) */}
-      <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1E2D4A] grid grid-cols-4 items-center"
-        aria-label="Navigation mobile"
-      >
-        {[
-          { id: 'panel', label: 'Panel VPS', icon: Server },
-          { id: 'dashboard', label: 'Client', icon: Shield },
-          { id: 'generator', label: 'Clé AES', icon: Key },
-          { id: 'logs', label: 'Journaux', icon: Terminal },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id as NavTab)}
-              className={`h-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                active
-                  ? 'text-blue-600 dark:text-blue-400 font-semibold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
+              <div className="rounded-2xl bg-[#101F3D] border border-[#22385E] p-3 text-xs space-y-1">
+                <span className="text-[10px] uppercase tracking-widest text-[#7DA0BE]">Statut du compte</span>
+                <p className={`font-bold ${panelSyncStatus === 'suspended' ? 'text-red-400' : isAccountActivated ? 'text-emerald-400' : 'text-[#38D6FF]'}`}>
+                  {panelSyncStatus === 'suspended'
+                    ? 'Accès suspendu'
+                    : isAccountActivated
+                    ? 'compte activer avec succès'
+                    : 'En attente d’activation'}
+                </p>
+                <p className="font-mono text-[11px] text-slate-300">ID : {installationId}</p>
+              </div>
+
+              <nav className="space-y-1.5">
+                {[
+                  { label: 'Accueil VPN', icon: Home, onClick: () => { setActiveTab('dashboard'); setShowMenuDrawer(false); } },
+                  { label: 'Historique & Débit', icon: Clock, onClick: () => { setActiveTab('logs'); setShowMenuDrawer(false); } },
+                  { label: 'Mon Profil & Forfait', icon: User, onClick: () => { setActiveTab('profile'); setShowMenuDrawer(false); } },
+                  { label: 'Alertes & Messages', icon: Bell, onClick: () => { setActiveTab('alerts'); setShowMenuDrawer(false); } },
+                  { label: 'Panel Admin VPS', icon: Server, onClick: () => { setActiveTab('panel'); setShowMenuDrawer(false); } },
+                  { label: 'Partager Hotspot VPN', icon: Wifi, onClick: () => { setActiveTab('hotspot'); setShowMenuDrawer(false); } },
+                  { label: 'Générateur AES', icon: Key, onClick: () => { setActiveTab('generator'); setShowMenuDrawer(false); } },
+                  { label: 'Diffusion GitHub', icon: Radio, onClick: () => { setActiveTab('broadcast'); setShowMenuDrawer(false); } },
+                  { label: 'Paramètres', icon: Settings, onClick: () => { setShowMenuDrawer(false); setShowSettings(true); } },
+                  { label: 'À propos & Aide', icon: Info, onClick: () => { setShowMenuDrawer(false); setShowWelcomeModal(true); } },
+                ].map((entry) => {
+                  const Icon = entry.icon;
+                  return (
+                    <button
+                      key={entry.label}
+                      type="button"
+                      onClick={entry.onClick}
+                      className="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#15284A] text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-3 transition-colors"
+                    >
+                      <Icon size={17} className="text-[#00C2FF]" />
+                      <span>{entry.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <a
+              href="https://wa.me/237687960259"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 hover:bg-emerald-500/25 transition-colors"
             >
-              <Icon size={19} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+              <MessageCircle size={15} />
+              <span>Support WhatsApp</span>
+            </a>
+          </aside>
+        </div>
+      )}
 
       {/* ================================================================ */}
       {/* MODAL 1: Mandatory Onboarding & Welcome Experience               */}
